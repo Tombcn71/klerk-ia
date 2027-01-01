@@ -117,5 +117,8 @@ export async function saveSubscription(u: SubscriptionUpdate): Promise<void> {
   }
 }
 
+/** Payments are off until PAYMENTS=on: then everyone with an account can use the dashboard without paying. */
+export const paymentsOn = process.env.PAYMENTS === "on";
+
 /** Does this account currently have access to the product (trial or paying)? */
-export const hasAccess = (a: Account | null) => a?.status === "trialing" || a?.status === "active" || a?.status === "past_due";
+export const hasAccess = (a: Account | null) => !paymentsOn || a?.status === "trialing" || a?.status === "active" || a?.status === "past_due";

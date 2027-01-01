@@ -5,6 +5,7 @@ import { AccountScreen } from "@/components/design/account-screen";
 import { googleLogin, microsoftLogin } from "@/lib/auth/server";
 import { safeNext } from "@/lib/auth/next";
 import { viewer } from "@/lib/auth/session";
+import { paymentsOn } from "@/lib/billing/accounts";
 
 export const metadata: Metadata = {
   title: "Crear cuenta — Klerk IA",
@@ -18,8 +19,8 @@ async function Content({ searchParams }: PageProps<"/[lang]/registro">) {
   const next = safeNext(one(q.redirect_url), "/dashboard");
   if (await viewer()) redirect(next);
   // Only a colleague who was invited signs up here; everyone else starts by choosing a package.
-  if (next !== "/invitacion") redirect("/precios");
-  return <AccountScreen mode="signup" next={next} google={googleLogin()} microsoft={microsoftLogin()} returned={one(q.error)} invited />;
+  if (paymentsOn && next !== "/invitacion") redirect("/precios");
+  return <AccountScreen mode="signup" next={next} google={googleLogin()} microsoft={microsoftLogin()} returned={one(q.error)} invited={next === "/invitacion"} />;
 }
 
 export default function AanmeldenPage(props: PageProps<"/[lang]/registro">) {

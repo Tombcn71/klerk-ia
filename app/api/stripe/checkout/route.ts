@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/lib/auth/session";
-import { getAccount, hasAccess, saveCustomer } from "@/lib/billing/accounts";
+import { getAccount, hasAccess, paymentsOn, saveCustomer } from "@/lib/billing/accounts";
 import { isInterval, isPlan, priceFor, siteUrl, stripe } from "@/lib/billing/stripe";
 import { clientIp, rateLimit } from "@/lib/demo/rate-limit";
 import { trialDays } from "@/lib/pricing";
@@ -12,6 +12,8 @@ import { trialDays } from "@/lib/pricing";
 export async function POST(request: Request) {
   if (!rateLimit(`checkout:${clientIp(request)}`, 30)) return NextResponse.json({ error: "rate" }, { status: 429 });
   const s = stripe();
+  // Without payments the plan buttons lead straight to making an account.
+  if (!paymentsOn) return NextResponse.json({ url: (await viewer()) ? "/dashboard" : "/registro" });
   if (!s) return NextResponse.json({ error: "not-configured" }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as { plan?: unknown; interval?: unknown; lang?: unknown } | null;
