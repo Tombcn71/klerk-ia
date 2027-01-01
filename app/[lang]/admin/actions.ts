@@ -111,7 +111,7 @@ export async function deleteAction(id: string): Promise<void> {
 export async function watchAction(form: FormData): Promise<void> {
   await requireAdmin();
   const officeId = text(form.get("office"));
-  if (!(await officeName(officeId))) redirect("/admin/clientes");
+  if (!(await officeName(officeId))) redirect("/admin");
   (await cookies()).set(WATCH_COOKIE, officeId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 7200 });
   revalidatePath("/", "layout"); // pages of your own dashboard may not linger in the browser
   redirect("/dashboard");
@@ -121,5 +121,5 @@ export async function stopWatchingAction(): Promise<void> {
   await requireAdmin();
   (await cookies()).delete(WATCH_COOKIE);
   revalidatePath("/", "layout");
-  redirect("/admin/clientes");
+  redirect("/admin");
 }

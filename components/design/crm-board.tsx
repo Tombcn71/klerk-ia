@@ -3,7 +3,9 @@
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Globe2, Loader2, MapPin, Phone, Search, X } from "lucide-react";
 import { addAction, deleteAction, eventAction, followUpAction, searchAction, undoAction, updateAction, type SearchResult } from "@/app/[lang]/admin/actions";
-import { stageLabel, stageOf, type Day, type Prospect, type Stage } from "@/lib/crm";
+import { hostOf, stageLabel, stageOf, type Day, type Prospect, type Stage } from "@/lib/crm";
+import { CopyLink } from "./copy-link";
+import { Link } from "./link";
 import { Stat } from "./dashboard-views";
 import { toast } from "./toast";
 
@@ -26,7 +28,7 @@ function useChange() {
   return [busy, run] as const;
 }
 
-export function CrmBoard({ prospects, days, today, tomorrow }: { prospects: Prospect[]; days: Day[]; today: string; tomorrow: string }) {
+export function CrmBoard({ links, prospects, days, today, tomorrow }: { /** Website to demo link. */ links: Record<string, string>; prospects: Prospect[]; days: Day[]; today: string; tomorrow: string }) {
   const [filter, setFilter] = useState<Stage | "alle">("alle");
   const [query, setQuery] = useState("");
   const due = prospects.filter((p) => p.followUp).sort((a, b) => a.followUp!.localeCompare(b.followUp!));
@@ -38,7 +40,7 @@ export function CrmBoard({ prospects, days, today, tomorrow }: { prospects: Pros
   return (
     <div className="dash">
       <header className="dash-head">
-        <h1>Hola de nuevo, Martina.</h1>
+        <h1>Leads</h1>
         <p>Esto es lo que has hecho hoy.</p>
       </header>
 
@@ -53,7 +55,7 @@ export function CrmBoard({ prospects, days, today, tomorrow }: { prospects: Pros
           <h2>Seguimiento ({due.length})</h2>
           <div className="crm-tiles">
             {due.map((p) => (
-              <FollowUp key={p.id} p={p} today={today} />
+              <FollowUp key={p.id} p={p} link={links[hostOf(p.website)]} today={today} />
             ))}
           </div>
         </section>
@@ -79,7 +81,7 @@ export function CrmBoard({ prospects, days, today, tomorrow }: { prospects: Pros
         </div>
         {shown.length === 0 && <p className="dash-empty">{prospects.length === 0 ? "Todavía no hay empresas. Búscalas arriba o añade una tú." : "No se han encontrado empresas."}</p>}
         {shown.map((p) => (
-          <Company key={p.id} p={p} tomorrow={tomorrow} />
+          <Company key={p.id} p={p} link={links[hostOf(p.website)]} tomorrow={tomorrow} />
         ))}
         <AddOne />
       </section>
@@ -124,6 +126,7 @@ function Contact({ p }: { p: { phone: string; website: string; city: string } })
           <Globe2 size={14} /> Web
         </a>
       )}
+      {p.website && <CopyLink small link={p.website} label="Copiar web" done="Web copiada." />}
       {p.city && (
         <span>
           <MapPin size={14} /> {p.city}
@@ -133,12 +136,21 @@ function Contact({ p }: { p: { phone: string; website: string; city: string } })
   );
 }
 
-function Steps({ p, busy, run, children }: { p: Prospect; busy: boolean; run: ReturnType<typeof useChange>[1]; children?: ReactNode }) {
+function Steps({ p, link, busy, run, children }: { p: Prospect; link?: string; busy: boolean; run: ReturnType<typeof useChange>[1]; children?: ReactNode }) {
   return (
     <div className="crm-steps">
       <button type="button" className="button button-dark" disabled={busy} onClick={() => run(() => eventAction(p.id, "gebeld"), `${p.name}: llamada.`)}>
         Llamada
       </button>
+      {link ? (
+        <CopyLink link={link} label="Copiar enlace de demo" />
+      ) : (
+        p.website && (
+          <Link className="button button-outline" to="/admin/demo" search={{ site: p.website }}>
+            Crear demo
+          </Link>
+        )
+      )}
       <button type="button" className="button button-outline" disabled={busy} onClick={() => run(() => eventAction(p.id, "demo"), `${p.name}: demo enviada.`)}>
         Demo enviada
       </button>
@@ -147,7 +159,7 @@ function Steps({ p, busy, run, children }: { p: Prospect; busy: boolean; run: Re
   );
 }
 
-function FollowUp({ p, today }: { p: Prospect; today: string }) {
+function FollowUp({ p, link, today }: { p: Prospect; link?: string; today: string }) {
   const [busy, run] = useChange();
   const late = p.followUp! <= today;
   return (
@@ -156,7 +168,7 @@ function FollowUp({ p, today }: { p: Prospect; today: string }) {
       <strong>{p.name}</strong>
       <Contact p={p} />
       {p.notes && <p className="crm-note">{p.notes}</p>}
-      <Steps p={p} busy={busy} run={run}>
+      <Steps p={p} link={link} busy={busy} run={run}>
         <button type="button" className="button button-ghost" disabled={busy} onClick={() => run(() => followUpAction(p.id, null))}>
           Hecho
         </button>
@@ -165,7 +177,7 @@ function FollowUp({ p, today }: { p: Prospect; today: string }) {
   );
 }
 
-function Company({ p, tomorrow }: { p: Prospect; tomorrow: string }) {
+function Company({ p, link, tomorrow }: { p: Prospect; link?: string; tomorrow: string }) {
   const [busy, run] = useChange();
   const [open, setOpen] = useState(false);
   const stage = stageOf(p);
@@ -177,7 +189,7 @@ function Company({ p, tomorrow }: { p: Prospect; tomorrow: string }) {
       </header>
       <Contact p={p} />
       {p.notes && !open && <p className="crm-note">{p.notes}</p>}
-      <Steps p={p} busy={busy} run={run}>
+      <Steps p={p} link={link} busy={busy} run={run}>
         {!p.followUp && (
           <button type="button" className="button button-outline" disabled={busy} onClick={() => run(() => followUpAction(p.id, tomorrow), `${p.name} aparece mañana en Seguimiento.`)}>
             Seguimiento

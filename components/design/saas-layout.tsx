@@ -7,7 +7,7 @@ import { Toaster } from "./toast";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { CalendarCheck, CreditCard, ChevronUp, Globe2, LogOut, LayoutDashboard, Menu, MessageSquare, Palette, Phone, Sparkles, Users, X } from "lucide-react";
+import { CalendarCheck, CreditCard, ChevronUp, Globe2, LogOut, LayoutDashboard, Menu, MessageSquare, MonitorPlay, Palette, Phone, Sparkles, Users, X } from "lucide-react";
 
 const navigation = [
   { to: "/dashboard", name: "Resumen", icon: LayoutDashboard },
@@ -18,8 +18,9 @@ const navigation = [
 ] as const;
 
 const adminNavigation = [
-  { to: "/admin", name: "Llamar a empresas", icon: Phone },
-  { to: "/admin/clientes", name: "Clientes", icon: Users },
+  { to: "/admin", name: "Clientes", icon: Users },
+  { to: "/admin/demo", name: "Demo", icon: MonitorPlay },
+  { to: "/admin/leads", name: "Leads", icon: Phone },
 ] as const;
 
 export function SaasLayout({ children, admin = false }: { children: ReactNode; admin?: boolean }) {

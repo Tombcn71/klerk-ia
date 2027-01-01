@@ -20,6 +20,7 @@ export type Customer = {
   site: string;
   plan: string | null;
   status: string | null;
+  subscriptionId: string | null;
   trialEnd: Date | null;
   cancels: boolean;
   conversations: number;
@@ -49,6 +50,7 @@ export async function listCustomers(): Promise<Customer[]> {
         site: a?.siteUrl ?? "",
         plan: account?.plan ?? null,
         status: account?.status ?? null,
+        subscriptionId: account?.subscriptionId ?? null,
         trialEnd: account?.trialEnd ?? null,
         cancels: account?.cancelAtPeriodEnd ?? false,
         conversations: conversations.get(o.id) ?? 0,

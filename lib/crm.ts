@@ -32,3 +32,14 @@ export const dutchDay = (plus = 0) => {
   d.setUTCDate(d.getUTCDate() + plus);
   return d.toISOString().slice(0, 10);
 };
+
+export type MadeDemo = { id: string; name: string; site: string; link: string; at: string };
+
+/** "https://www.gestoria.es/contacto" and "gestoria.es" are the same company. */
+export function hostOf(site: string): string {
+  try {
+    return new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}

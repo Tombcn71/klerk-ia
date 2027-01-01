@@ -3099,6 +3099,44 @@
     padding-left: 28px;
     font-size: 14px;
   }
+  .copy-small {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .copy-small:hover {
+    text-decoration: underline;
+  }
+  .dash .demo-form {
+    margin: 0;
+  }
+  .dash .demo-note {
+    margin-top: 14px;
+  }
+  .dash .crm-list > h2 {
+    margin-bottom: 14px;
+  }
+  form.sidebar-account .sidebar-profile > svg {
+    margin-left: 0;
+  }
+  .demo-frame {
+    width: 100%;
+    height: min(760px, 85dvh);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .demo-link {
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
   .crm-days {
     width: 100%;
     margin-top: 10px;
