@@ -1,13 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, Mic, SendHorizontal, Sparkles } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { CalendarPlus, Check, Mic, SendHorizontal, Sparkles } from "lucide-react";
 import type { IntakeTurn } from "./sector-data";
 
 type Lead = { title: string; rows: readonly (readonly [string, string])[]; status: string };
 
 const SPEAK_SPEED = 32;
 const TYPE_SPEED = 14;
+const FIELD_SPEED = 700;
+
+function DemoForm({ fields, filled, sent }: { fields: readonly (readonly [string, string])[]; filled: number; sent: boolean }) {
+  return (
+    <div className="sector-form" aria-hidden="true">
+      {fields.map(([label, value], i) => (
+        <div key={label}>
+          <span>{label}</span>
+          <div className="sector-form-field">{i < filled ? value : ""}</div>
+        </div>
+      ))}
+      <span className={sent ? "sector-form-button is-sent" : "sector-form-button"}>{sent ? "Enviado" : "Confirmar"}</span>
+    </div>
+  );
+}
 
 /**
  * Looping demo of a complete intake conversation. The visitor "speaks" each message into the field
@@ -53,10 +68,12 @@ export function SectorChatDemo({
       if (step === "think") {
         id = wait(900, () => setStep("type"));
       } else if (step === "type") {
-        if (chars < turn.text.length) {
-          id = wait(visitorTurn ? SPEAK_SPEED : TYPE_SPEED, () => setChars((c) => c + 1));
+        // A form turn counts filled-in fields instead of typed characters.
+        const total = turn.form ? turn.form.length : turn.text.length;
+        if (chars < total) {
+          id = wait(turn.form ? FIELD_SPEED : visitorTurn ? SPEAK_SPEED : TYPE_SPEED, () => setChars((c) => c + 1));
         } else {
-          id = wait(visitorTurn ? 600 : 1400, () => {
+          id = wait(turn.form ? 1100 : visitorTurn ? 600 : 1400, () => {
             setShown((s) => [...s, turn]);
             setIndex((i) => i + 1);
             setChars(0);
@@ -73,18 +90,34 @@ export function SectorChatDemo({
     body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" });
   }, [shown.length, chars, step, leadShown]);
 
-  const speaking = !finished && visitorTurn && step === "type";
+  const filling = !finished && visitorTurn && Boolean(turn?.form);
+  const speaking = !finished && visitorTurn && !turn?.form && step === "type";
   const klerkTyping = !finished && !visitorTurn;
 
   return (
     <>
       <div className="sector-conversation-body intake" ref={body}>
         <span className="sr-only">{turns.map((t) => t.text).join(" ")}</span>
-        {shown.map((t, i) => (
-          <p key={i} className={t.from === "visitor" ? "sector-visitor" : "sector-answer"} aria-hidden="true">
-            {t.text}
-          </p>
-        ))}
+        {shown.map((t, i) =>
+          t.form ? (
+            <DemoForm key={i} fields={t.form} filled={t.form.length} sent />
+          ) : (
+            <Fragment key={i}>
+              <p className={t.from === "visitor" ? "sector-visitor" : "sector-answer"} aria-hidden="true">
+                {t.text}
+              </p>
+              {t.calendar && (
+                <div className="sector-calendar" aria-hidden="true">
+                  <strong>{t.calendar}</strong>
+                  <span>
+                    <CalendarPlus size={15} /> Zet in mijn agenda
+                  </span>
+                </div>
+              )}
+            </Fragment>
+          ),
+        )}
+        {filling && turn?.form && <DemoForm fields={turn.form} filled={chars} sent={false} />}
         {klerkTyping && turn && (
           <p className="sector-answer" aria-hidden="true">
             {step === "think" ? (

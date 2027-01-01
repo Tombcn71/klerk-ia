@@ -131,6 +131,10 @@
     color: var(--muted-foreground);
     transition: color 0.15s;
   }
+  .main-nav .menu-login,
+  .main-nav .menu-cta {
+    display: none;
+  }
   .main-nav a:hover {
     color: var(--primary);
   }
@@ -231,35 +235,11 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  @media (max-width: 640px) {
+  @media (max-width: 420px) {
     .hero-eyebrow {
-      font-size: 11.5px;
-      padding: 6px 12px;
-      gap: 7px;
-      max-width: 100%;
+      font-size: clamp(11px, 3.4vw, 14px);
+      padding-inline: 12px;
       white-space: nowrap;
-    }
-    .header-actions .header-cta {
-      min-height: 34px;
-      padding: 0 12px;
-      gap: 6px;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    .header-actions .header-cta svg {
-      display: none;
-    }
-  }
-  @media (max-width: 360px) {
-    .header-inner .header-actions {
-      gap: 8px;
-    }
-    .header-actions .header-cta {
-      padding: 0 10px;
-      font-size: 12.5px;
-    }
-    .header-inner .brand {
-      gap: 6px;
     }
   }
   .hero-eyebrow .status-dot {
@@ -1426,6 +1406,9 @@
     .login-button {
       display: none;
     }
+    .main-nav .menu-login {
+      display: flex;
+    }
     .hero-grid {
       gap: 30px;
     }
@@ -1511,11 +1494,15 @@
     .header-actions {
       gap: 12px;
     }
+    /* On a phone the button moves from the header into the menu. */
     .header-cta {
-      min-height: 36px;
-      padding-inline: 12px;
-      gap: 10px;
-      font-size: 14px;
+      display: none;
+    }
+    .main-nav .menu-cta {
+      display: inline-flex;
+      align-self: stretch;
+      justify-content: center;
+      color: var(--cta-foreground);
     }
     .hero {
       padding-top: 45px;
@@ -1882,10 +1869,80 @@
   .account-legal a {
     text-decoration: underline;
   }
-  .account-single .account-clerk {
+  .login-card {
+    display: grid;
+    gap: 12px;
+    margin-block: 26px 22px;
+    text-align: left;
+  }
+  .login-card .button {
+    width: 100%;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .login-card .button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .login-card form {
+    display: grid;
+    gap: 16px;
+  }
+  .login-card .field-label {
+    margin: 0;
+    font-size: 15px;
+  }
+  .login-card .field-label input {
+    background: var(--card);
+    font-size: 16px;
+  }
+  .login-card .field-label small {
+    font-weight: 400;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .login-or {
     display: flex;
-    justify-content: center;
-    margin-block: 22px 0;
+    align-items: center;
+    gap: 14px;
+    margin: 4px 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .login-or::before,
+  .login-or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+  .login-error {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--destructive);
+  }
+  .login-forgot {
+    justify-self: center;
+    font-size: 15px;
+    text-decoration: underline;
+  }
+  .account-switch {
+    margin: 18px 0 14px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .account-switch a,
+  .account-switch button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .colleague-form {
+    margin-top: 14px;
   }
   /* Dashboard setup: website in, one line out. */
   .setup-stack {
@@ -2025,6 +2082,56 @@
     margin: 0;
     font-size: 15.5px;
     color: var(--muted-foreground);
+  }
+  .look {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: 28px;
+    align-items: start;
+  }
+  .look-example {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 16px;
+  }
+  @media (max-width: 1080px) {
+    .look {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .look-example {
+      position: static;
+    }
+  }
+  .setup-color {
+    width: 64px;
+    height: 42px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card);
+    cursor: pointer;
+  }
+  .setup-photo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .setup-avatar {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--sage);
+  }
+  .setup-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .install-code {
     display: flex;
@@ -2330,37 +2437,60 @@
     margin-top: 15px;
     color: var(--primary);
   }
+  .sidebar-account {
+    position: relative;
+    margin-top: auto;
+    margin-bottom: 38px;
+  }
   .sidebar-profile {
     display: flex;
     align-items: center;
-    gap: 9px;
-    border-top: 1px solid var(--border);
-    margin-top: auto;
-    margin-bottom: 38px;
-    padding: 17px 5px 0;
-  }
-  .sidebar-profile {
-    position: relative;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 12px;
     background: var(--background);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
-  .sidebar-profile .cl-userButtonBox,
-  .sidebar-profile .cl-userButtonTrigger {
+  .sidebar-menu {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 1;
+    inset: auto 0 calc(100% + 8px);
+    display: grid;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: 0 8px 24px var(--shadow);
   }
-  .sidebar-profile .cl-userButtonTrigger {
-    justify-content: flex-start;
-    padding-left: 12px;
+  .sidebar-menu > a,
+  .sidebar-menu > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sidebar-menu > a:hover,
+  .sidebar-menu > button:hover {
+    background: var(--muted);
   }
   .sidebar-profile-label {
-    margin-left: 44px;
-    pointer-events: none;
+    flex: 1;
+    min-width: 0;
+  }
+  .sidebar-profile-label > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .sidebar-profile strong {
     font-size: 14px;
@@ -4478,47 +4608,6 @@
     }
   }
   /* Website-first demo, using the shared green-mint palette */
-  .website-url-form {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--card);
-    border: 2px solid var(--foreground);
-    padding: 6px;
-    border-radius: 999px;
-    box-shadow: 0 5px 18px var(--shadow);
-    max-width: 490px;
-  }
-  .website-url-form > svg {
-    margin-left: 9px;
-    color: var(--green);
-    flex-shrink: 0;
-  }
-  .website-url-form input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    font-size: 15px;
-    padding: 8px 0;
-  }
-  .website-url-form .button {
-    border-radius: 999px;
-    font-size: 14.5px;
-    padding-inline: 13px;
-    min-height: 43px;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .url-demo-caption {
-    color: var(--muted-foreground);
-    font-size: 13px;
-    line-height: 1.8;
-    margin: 11px 0 14px;
-  }
-  .url-demo-caption span {
-    color: var(--green);
-  }
   .example-demo-link {
     font-size: 14px;
   }
@@ -4841,17 +4930,6 @@
     font-size: 14px;
   }
   @media (max-width: 760px) {
-    .website-url-form {
-      gap: 7px;
-    }
-    .website-url-form input {
-      font-size: 14px;
-    }
-    .website-url-form .button {
-      font-size: 13px;
-      padding-inline: 9px;
-      gap: 5px;
-    }
     .website-stage {
       min-height: 450px;
     }
@@ -5420,32 +5498,25 @@
     font-size: 17px;
     line-height: 1.75;
   }
-  .hero-centered .website-url-form {
-    max-width: 640px;
-    margin-inline: auto;
-    padding: 8px;
+  .hero-centered .hero-actions {
+    justify-content: center;
+  }
+  .hero-centered .hero-actions .button {
+    min-height: 58px;
+    padding-inline: 28px;
+    gap: 12px;
     border-radius: 999px;
-  }
-  .hero-centered .website-url-form > svg {
-    margin-left: 16px;
-  }
-  .hero-centered .website-url-form input {
     font-size: 17px;
   }
-  .hero-centered .website-url-form .button {
-    min-height: 50px;
-    padding-inline: 24px;
-    border-radius: 999px;
-    font-size: 16px;
-  }
-  .hero-centered .url-demo-caption {
-    font-size: 15px;
-    margin: 18px 0 10px;
+  @media (max-width: 560px) {
+    .hero-centered .hero-actions .button {
+      width: 100%;
+    }
   }
   .hero-centered .trial-note {
     justify-content: center;
     font-size: 15px;
-    margin-top: 0;
+    margin-top: 24px;
   }
   .sector-pills-section {
     display: grid;
@@ -5502,22 +5573,7 @@
       font-size: 17px;
       margin-bottom: 30px;
     }
-    .hero-centered .website-url-form {
-      border-radius: 18px;
-      flex-wrap: wrap;
-      padding: 8px;
-    }
-    .hero-centered .website-url-form > svg {
-      margin-left: 10px;
-    }
-    .hero-centered .website-url-form input {
-      flex: 1 1 140px;
-    }
-    .hero-centered .website-url-form .button {
-      width: 100%;
-      border-radius: 12px;
-    }
-    .sector-pills-section {
+            .sector-pills-section {
       grid-template-columns: 1fr;
       gap: 28px;
       padding-block: 40px 70px;
@@ -5606,4 +5662,119 @@
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+.site-shell .link-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.site-shell .link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.site-shell .link-row strong {
+  display: block;
+  font-size: 16px;
+}
+.site-shell .link-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.site-shell .link-state.on {
+  color: var(--primary);
+  font-weight: 550;
+}
+
+.site-shell .link-logo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+.site-shell .plan-perks .link-logo {
+  width: 17px;
+  height: 17px;
+  margin-inline: -1px;
+}
+.site-shell .public-pricing-intro .eyebrow {
+  justify-content: center;
+  text-align: center;
+}
+.site-shell .link-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.site-shell .setup-wide {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 10px;
+}
+
+.site-shell .sector-form {
+  display: grid;
+  gap: 10px;
+  margin-right: 40px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14.5px;
+}
+.site-shell .sector-form > div > span {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 550;
+}
+.site-shell .sector-form-field {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.site-shell .sector-form-button {
+  justify-self: start;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+.site-shell .sector-form-button.is-sent {
+  opacity: 0.55;
+}
+.site-shell .sector-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-right: 40px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 15px;
+}
+.site-shell .sector-calendar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
 }

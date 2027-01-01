@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { DashboardLoading } from "@/components/design/dashboard-loading";
+import { requireAccess } from "@/lib/billing/access";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/design/link";
 import { RequestCard, Stat, Status, type Step } from "@/components/design/dashboard-views";
-import { getAssistantForUser } from "@/lib/assistants";
-import { getAccount, hasAccess } from "@/lib/billing/accounts";
+import { getAssistantForOffice } from "@/lib/assistants";
+import { getAccount } from "@/lib/billing/accounts";
 import { getConnection } from "@/lib/calendar/store";
 import { monthCounts, requestsFor } from "@/lib/requests";
 
@@ -18,25 +19,23 @@ export const metadata: Metadata = {
 const daysLeft = (d: Date | null) => (d ? Math.max(0, Math.ceil((d.getTime() - Date.now()) / 86400000)) : 0);
 
 async function Overview() {
-  const { userId } = await auth();
-  if (!userId) return null;
-  const [user, account, assistant, calendar, counts, latest] = await Promise.all([
-    currentUser(),
-    getAccount(userId),
-    getAssistantForUser(userId),
-    getConnection(userId),
-    monthCounts(userId),
-    requestsFor(userId, 5),
+  const { officeId, name: fullName } = await requireAccess();
+  const [account, assistant, calendar, counts, latest] = await Promise.all([
+    getAccount(officeId),
+    getAssistantForOffice(officeId),
+    getConnection(officeId),
+    monthCounts(officeId),
+    requestsFor(officeId, 5),
   ]);
-  const subscribed = hasAccess(account);
   const steps: Step[] = [
     { label: "Klerk todavía no conoce tu web", hint: "Escribe tu web y Klerk la leerá.", done: Boolean(assistant), to: "/dashboard/entrenar" },
     { label: "Todavía faltan tus precios", hint: "Para que Klerk pueda dar un precio.", done: Boolean(assistant?.prices.trim()), to: "/dashboard/entrenar" },
     { label: "Falta tu correo para las solicitudes", hint: "Sin él no sabrás cuándo entra algo.", done: Boolean(assistant?.notifyEmail), to: "/dashboard/asistente" },
-    { label: "Tu agenda no está conectada", hint: "Así las citas entran solas en tu agenda.", done: Boolean(calendar), to: "/dashboard/asistente" },
+    { label: "Tu agenda no está conectada", hint: "Así las citas entran solas en tu agenda.", done: Boolean(calendar), to: "/dashboard/asistente", hash: "agenda" },
+    { label: "Klerk todavía no está en tu web", hint: "Pega una línea de código en tu web. Este aviso desaparece solo en cuanto Klerk se cargue allí por primera vez.", done: Boolean(assistant?.installedAt), to: "/dashboard/asistente", hash: "website" },
   ];
   const ready = steps.every((s) => s.done);
-  const name = user?.firstName;
+  const name = fullName.trim().split(/\s+/)[0];
   return (
     <div className="dash">
       <header className="dash-head">
@@ -44,17 +43,9 @@ async function Overview() {
         <p>{ready ? "Esto es lo que Klerk ha hecho por ti." : "Unos pasos más y Klerk estará listo."}</p>
       </header>
 
-      {!subscribed ? (
-        <Link className="dash-banner" to="/dashboard/suscripcion">
-          <span>
-            <strong>Empieza tu prueba gratis</strong>
-            <small>14 días gratis. Cancela cuando quieras.</small>
-          </span>
-          <ArrowRight size={18} />
-        </Link>
-      ) : account?.status === "trialing" ? (
+      {account?.status === "trialing" && (
         <p className="dash-trial">Periodo de prueba: quedan {daysLeft(account.trialEnd)} días.</p>
-      ) : null}
+      )}
 
       <Status steps={steps} />
 
@@ -91,7 +82,7 @@ async function Overview() {
 
 export default function DashboardIndexPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<DashboardLoading />}>
       <Overview />
     </Suspense>
   );

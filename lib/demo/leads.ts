@@ -18,10 +18,12 @@ export type LeadInput = {
   notifyTo?: string;
   /** The appointment is already in the owner's calendar. */
   inCalendar?: boolean;
-  /** The owner (Clerk user) this request belongs to; with it the request always lands in their dashboard. */
+  /** The office this request belongs to; with it the request always lands in their dashboard. */
   ownerId?: string;
   /** UTC start of the agreed appointment. */
   appointmentStart?: Date;
+  /** What the customer is told about how the appointment takes place (phone, address, video link). */
+  customerNote?: string;
 };
 
 /** The request as plain text: everything needed to decide whether a trip is worth it. */
@@ -35,7 +37,7 @@ export function leadText(l: LeadInput): string {
     l.email ? `Correo: ${l.email}` : "",
     l.place ? `Localidad: ${l.place}` : "",
     l.floor ? `Planta: ${l.floor}` : "",
-    l.preferredDay ? `${l.inCalendar ? "Cita" : "Día preferido"}: ${l.preferredDay}` : "",
+    l.appointmentStart || l.preferredDay ? `${l.inCalendar ? "Cita" : "Día preferido"}: ${l.appointmentStart ? WHEN.format(l.appointmentStart) : l.preferredDay}` : "",
     l.inCalendar ? "Esta cita ya está en tu agenda." : "",
     "",
     l.priceAccepted
@@ -43,7 +45,7 @@ export function leadText(l: LeadInput): string {
       : "El cliente todavía no ha confirmado que acepta el precio.",
   ];
   if (q && q.lines.length > 0) {
-    lines.push("", "Lo que pide el cliente:");
+    lines.push("", "De qué se trata:");
     for (const line of q.lines) lines.push(`- ${line.unit ? `${line.quantity} ${line.unit}` : `${line.quantity}x`} ${line.matched}: ${line.from ? "desde " : ""}${euro(line.lineCents)}${line.unit && RECURRING_UNITS.includes(line.unit) ? ` al ${line.unit}` : ""}`);
     if (q.travelFeeCents) lines.push(`- Desplazamiento: ${euro(q.travelFeeCents)}`);
     if (q.totalCents > 0) lines.push(`TOTAL PAGO ÚNICO (orientativo): ${euro(q.totalCents)}`);
@@ -53,21 +55,57 @@ export function leadText(l: LeadInput): string {
   return lines.filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
 }
 
-/** Mail the request. Only when RESEND_API_KEY and LEAD_NOTIFY_EMAIL are set. */
+const WHEN = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const FROM = () => process.env.LEAD_FROM_EMAIL || "Klerk IA <onboarding@resend.dev>";
+
+/** The business gets the request; the customer gets a confirmation when there is an appointment and an email address. Plain text only. */
 async function notify(l: LeadInput): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
-  const to = l.notifyTo || process.env.LEAD_NOTIFY_EMAIL;
-  if (!key || !to) return false;
-  const from = process.env.LEAD_FROM_EMAIL || "Klerk IA <onboarding@resend.dev>";
+  if (!key) return false;
+  const resend = new Resend(key);
+  const when = l.appointmentStart ? WHEN.format(l.appointmentStart) : "";
   const total = l.quote && l.quote.lines.length > 0 ? ` — ${euro(l.quote.totalCents)}` : "";
-  const res = await new Resend(key).emails.send({
-    from,
-    to,
-    subject: `Nueva solicitud: ${l.name}${l.place ? `, ${l.place}` : ""}${total}`,
-    text: leadText(l),
-  });
-  if (res.error) console.error("lead mail failed", res.error.message);
-  return !res.error;
+  const customerEmail = l.email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(l.email) ? l.email : undefined;
+  let ok = false;
+
+  const to = l.notifyTo || process.env.LEAD_NOTIFY_EMAIL;
+  if (to) {
+    const res = await resend.emails.send({
+      from: FROM(),
+      to,
+      replyTo: customerEmail,
+      subject: when && l.inCalendar ? `Nueva cita: ${l.name}, ${when}` : `Nueva solicitud: ${l.name}${l.place ? `, ${l.place}` : ""}${total}`,
+      text: leadText(l),
+    });
+    if (res.error) console.error("lead mail failed", res.error.message);
+    ok = !res.error;
+  }
+
+  // Only for a real customer of ours and an appointment that really is in the calendar: never from a demo.
+  if (when && customerEmail && l.ownerId && l.inCalendar) {
+    const text = [
+      `Hola, ${l.name.split(" ")[0]}:`,
+      "",
+      `Tu cita con ${l.company} está confirmada: ${when}.`,
+      l.customerNote ?? "",
+      "",
+      l.notifyTo ? "¿Quieres cambiar la cita? Responde a este correo sin más." : "¿Quieres cambiar la cita? Ponte en contacto con la oficina.",
+      "",
+      `¡Hasta pronto!`,
+      l.company,
+    ]
+      .filter((x, i, a) => x !== "" || a[i - 1] !== "")
+      .join("\n");
+    const res = await resend.emails.send({
+      from: FROM().replace(/^[^<]*</, `${l.company.replace(/[<>"]/g, "")} via Klerk <`),
+      to: customerEmail,
+      replyTo: l.notifyTo || undefined,
+      subject: `Tu cita con ${l.company}: ${when}`,
+      text,
+    });
+    if (res.error) console.error("customer mail failed", res.error.message);
+  }
+  return ok;
 }
 
 /**

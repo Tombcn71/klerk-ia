@@ -29,8 +29,8 @@ export const sectorPages = {
       { from: "visitor", text: "Soy diseñador gráfico." },
       { from: "klerk", text: "Gracias. ¿Qué prefieres delegar: la contabilidad, la declaración del IVA o las dos cosas?" },
       { from: "visitor", text: "Contabilidad e IVA." },
-      { from: "klerk", text: "Entonces te reservo una primera reunión con un asesor. ¿A qué nombre pongo la solicitud, y cuál es tu correo o teléfono?" },
-      { from: "visitor", text: "Javier Martín, javier.martin@gmail.com" },
+      { from: "klerk", text: "Entonces te reservo una primera reunión con un asesor. Para eso necesito algunos datos tuyos." },
+      { from: "visitor", text: "Javier Martín, javier.martin@gmail.com, 612 345 678", form: [["Nombre completo", "Javier Martín"], ["Correo electrónico", "javier.martin@gmail.com"], ["Teléfono", "612 345 678"]] },
       { from: "klerk", text: "¡Gracias, Javier! He pasado tu solicitud. La gestoría se pondrá en contacto contigo pronto para acordar un momento para la primera reunión." },
     ],
     lead: {
@@ -76,8 +76,8 @@ export const sectorPages = {
       { from: "visitor", text: "Una empresa de instalaciones técnicas con sesenta empleados." },
       { from: "klerk", text: "Entendido. ¿Dónde tenéis ahora más problemas?" },
       { from: "visitor", text: "La planificación y el traspaso entre departamentos fallan a menudo." },
-      { from: "klerk", text: "Gracias. ¿A qué nombre pongo la solicitud, y cuál es tu correo o teléfono?" },
-      { from: "visitor", text: "Laura Gómez, laura.gomez@outlook.com" },
+      { from: "klerk", text: "Gracias. Para eso necesito algunos datos tuyos." },
+      { from: "visitor", text: "Laura Gómez, laura.gomez@outlook.com, 623 456 789", form: [["Nombre completo", "Laura Gómez"], ["Correo electrónico", "laura.gomez@outlook.com"], ["Teléfono", "623 456 789"]] },
       { from: "klerk", text: "¡Gracias, Laura! He pasado tu pregunta. Un consultor se pondrá en contacto contigo pronto para ayudaros a que vuestros procesos funcionen con más fluidez." },
     ],
     lead: {
@@ -123,8 +123,8 @@ export const sectorPages = {
       { from: "visitor", text: "Trabajo a jornada completa, así que mejor por la tarde." },
       { from: "klerk", text: "Entendido. ¿Buscas un curso para ti o una formación para tu equipo?" },
       { from: "visitor", text: "Para mí." },
-      { from: "klerk", text: "¿A qué nombre pongo la solicitud, y cuál es tu correo o teléfono?" },
-      { from: "visitor", text: "Ahmed El Amrani, ahmed.elamrani@gmail.com" },
+      { from: "klerk", text: "Para eso necesito algunos datos tuyos." },
+      { from: "visitor", text: "Ahmed El Amrani, ahmed.elamrani@gmail.com, 634 567 890", form: [["Nombre completo", "Ahmed El Amrani"], ["Correo electrónico", "ahmed.elamrani@gmail.com"], ["Teléfono", "634 567 890"]] },
       { from: "klerk", text: "¡Gracias, Ahmed! He pasado tu solicitud. El asesor de formación se pondrá en contacto contigo pronto y te contará todo sobre las clases de tarde y tus opciones." },
     ],
     lead: {
@@ -140,45 +140,115 @@ export const sectorPages = {
     boundary:
       "Klerk ayuda en la orientación. Tu centro confirma el acceso, la disponibilidad actual y la inscripción definitiva.",
   },
-  instaladores: {
-    name: "Empresas instaladoras",
-    title: "Más instalaciones solicitadas.",
-    emphasis: "También cuando estás en el tejado.",
+  inmobiliarias: {
+    name: "Inmobiliarias",
+    title: "Cada persona que busca casa recibe respuesta al momento.",
+    emphasis: "También cuando estás enseñando un piso.",
     description:
-      "Los visitantes que quieren instalar aerotermia, aire acondicionado, placas solares o reformar el baño reciben respuesta al momento. Klerk recoge lo que tu equipo necesita para un buen presupuesto y reserva una visita técnica, también por la tarde y el fin de semana.",
-    question: "Quiero un presupuesto para aerotermia.",
+      "Los visitantes que quieren saber cuánto vale su vivienda o quieren visitar un inmueble reciben respuesta al momento. Klerk responde a preguntas sobre tu forma de trabajar y tus honorarios y reserva una cita en tu agenda.",
+    question: "¿Cuánto cuesta vender mi vivienda con vosotros?",
     answer:
-      "Perfecto, te ayudamos con gusto. ¿Qué tipo de vivienda tienes y de qué año es? Así la empresa puede prepararte un buen presupuesto.",
+      "La agencia trabaja con una tarifa fija o un porcentaje, lo tienes en la página de honorarios. ¿Quieres que un agente venga a tasar tu vivienda sin compromiso?",
     examples: [
-      ["Solicitudes de presupuesto bien preparadas", "Recoge el tipo de vivienda, el año de construcción, la calefacción actual y el código postal, para presupuestar sin tener que volver a llamar."],
-      ["Reservar una visita técnica", "Deja que los visitantes elijan un momento para la visita a la vivienda, también por la tarde y el fin de semana."],
-      ["Todas las instalaciones en un solo lugar", "Ya sea aerotermia, aire acondicionado, placas solares o un baño nuevo: Klerk recoge la solicitud."],
+      ["Reservar una tasación", "Los vendedores eligen un momento para una tasación sin compromiso, directamente en tu agenda."],
+      ["Programar visitas", "Los visitantes eligen la hora que les va bien, también por la noche y el fin de semana."],
+      ["Tu forma de trabajar y tus honorarios, explicados", "Responde a preguntas sobre venta, compra y costes con la información que pone a disposición tu agencia."],
     ],
     intake: [
-      { from: "klerk", text: "Hola, soy Klerk, el asistente inteligente de esta empresa instaladora. Respondo a tus preguntas y preparo tu presupuesto. ¿En qué te puedo ayudar?" },
-      { from: "visitor", text: "Quiero un presupuesto para aerotermia." },
-      { from: "klerk", text: "Perfecto, te ayudamos con gusto. Unas preguntas rápidas y la empresa te prepara un buen presupuesto. ¿Qué tipo de vivienda tienes y de qué año es?" },
-      { from: "visitor", text: "Un adosado de 1995." },
-      { from: "klerk", text: "Gracias. ¿Ya tienes suelo radiante o funcionas con radiadores?" },
-      { from: "visitor", text: "Con radiadores." },
-      { from: "klerk", text: "Anotado. ¿Cuál es tu código postal, y en qué correo o teléfono te puede contactar la empresa?" },
-      { from: "visitor", text: "Carmen López, 28013, carmen.lopez@gmail.com" },
-      { from: "klerk", text: "¡Gracias, Carmen! He pasado tu solicitud. La empresa se pondrá en contacto contigo pronto para acordar una visita a la vivienda." },
+      { from: "klerk", text: "Hola, soy Klerk, el asistente inteligente de esta inmobiliaria. Respondo a tus preguntas y reservo una cita. ¿En qué te puedo ayudar?" },
+      { from: "visitor", text: "Quiero vender mi piso. ¿Podéis venir a ver cuánto vale?" },
+      { from: "klerk", text: "Claro, lo hacemos sin compromiso. ¿Qué hora te va mejor?" },
+      { from: "visitor", text: "Jueves 13:00." },
+      { from: "klerk", text: "¡Perfecto! Entonces necesito algunos datos tuyos para confirmar la cita." },
+      { from: "visitor", text: "Carmen López, carmen@ejemplo.es, 623 456 789", form: [["Nombre completo", "Carmen López"], ["Correo electrónico", "carmen@ejemplo.es"], ["Teléfono", "623 456 789"]] },
+      { from: "klerk", text: "¡Gracias, Carmen! La cita está en la agenda de la agencia. Recibirás una confirmación por correo.", calendar: "Jueves 13:00" },
     ],
     lead: {
-      title: "Nueva solicitud de presupuesto",
+      title: "Nueva cita: tasación",
       rows: [
         ["Nombre", "Carmen López"],
-        ["Quiere", "Aerotermia"],
-        ["Vivienda", "Adosado, construido en 1995"],
-        ["Calefacción", "Radiadores"],
-        ["Código postal", "28013"],
-        ["Contacto", "carmen.lopez@gmail.com"],
+        ["Necesidad", "Tasar la vivienda"],
+        ["Cita", "Jueves 13:00"],
+        ["Contacto", "carmen@ejemplo.es"],
       ],
-      status: "Pasada a la empresa",
+      status: "Está en tu agenda",
     },
     boundary:
-      "Klerk recoge la solicitud con cuidado. Tú haces el presupuesto y confirmas la visita.",
+      "Klerk explica y reserva citas. La tasación y el asesoramiento siguen siendo cosa de tus agentes.",
+  },
+  coaches: {
+    name: "Coaches y orientadores profesionales",
+    title: "Del interés a una primera conversación.",
+    emphasis: "Sin correos de ida y vuelta.",
+    description:
+      "Quien está pensando en un coaching o en un nuevo paso profesional quiere saber rápido qué haces y cuánto cuesta. Klerk responde a preguntas sobre tus programas y reserva una primera sesión en tu agenda.",
+    question: "¿Cómo funciona un programa de coaching y cuánto cuesta?",
+    answer:
+      "Un programa empieza con una primera sesión gratuita de media hora. Después eliges un paquete; los precios están en la página de tarifas. ¿Te reservo una primera sesión?",
+    examples: [
+      ["Reservar una primera sesión", "Los visitantes eligen el momento que te va bien. La cita queda directamente en tu agenda."],
+      ["Tus programas, explicados", "Responde a preguntas sobre enfoque, duración y precios de los paquetes con tu propia información."],
+      ["Un buen comienzo", "Klerk recoge el nombre y los datos de contacto, para que la conversación la lleves tú."],
+    ],
+    intake: [
+      { from: "klerk", text: "Hola, soy Klerk, el asistente inteligente de esta consulta. Respondo a tus preguntas y reservo una primera sesión. ¿En qué te puedo ayudar?" },
+      { from: "visitor", text: "Estoy pensando en cambiar de trabajo. ¿Cuánto cuesta un programa de orientación profesional?" },
+      { from: "klerk", text: "Un programa de tres sesiones cuesta 495 €. ¿Quieres tener antes una primera sesión sin compromiso?" },
+      { from: "visitor", text: "Sí, por favor." },
+      { from: "klerk", text: "Genial. ¿Qué momento te va mejor?" },
+      { from: "visitor", text: "Martes 09:00." },
+      { from: "klerk", text: "¡Perfecto! Entonces necesito algunos datos tuyos para confirmar la cita." },
+      { from: "visitor", text: "Laura Gómez, laura@ejemplo.es, 612 345 678", form: [["Nombre completo", "Laura Gómez"], ["Correo electrónico", "laura@ejemplo.es"], ["Teléfono", "612 345 678"]] },
+      { from: "klerk", text: "¡Gracias, Laura! La primera sesión está en la agenda. Recibirás una confirmación por correo.", calendar: "Martes 09:00" },
+    ],
+    lead: {
+      title: "Nueva cita: primera sesión",
+      rows: [
+        ["Nombre", "Laura Gómez"],
+        ["Necesidad", "Programa de orientación profesional"],
+        ["Cita", "Martes 09:00"],
+        ["Contacto", "laura@ejemplo.es"],
+      ],
+      status: "Está en tu agenda",
+    },
+    boundary:
+      "Klerk responde a preguntas sobre tu oferta y reserva la primera conversación. El coaching lo haces tú.",
+  },
+  "asesores-financieros": {
+    name: "Asesores hipotecarios y financieros",
+    title: "Citas reservadas, sin llamadas.",
+    emphasis: "También fuera del horario de oficina.",
+    description:
+      "Quien busca una hipoteca o asesoramiento financiero quiere una cita rápido. Klerk responde a preguntas sobre tu forma de trabajar y tus honorarios y reserva la primera reunión en tu agenda. Klerk no pregunta nada sobre las finanzas de nadie.",
+    question: "¿Cómo es una reunión con un asesor hipotecario?",
+    answer:
+      "La primera reunión es sin compromiso y dura aproximadamente una hora. El asesor repasa contigo tu situación y lo que buscas. ¿Te reservo una cita?",
+    examples: [
+      ["Reservar una primera reunión", "Los visitantes eligen la hora, también por la tarde. La cita queda directamente en tu agenda."],
+      ["Tu forma de trabajar y tus honorarios, explicados", "Responde a preguntas sobre cómo es una reunión y cuánto cuesta con tu propia información."],
+      ["Solo lo necesario", "Klerk pide el nombre y los datos de contacto, y nada sobre ingresos o deudas. Eso lo hablas tú."],
+    ],
+    intake: [
+      { from: "klerk", text: "Hola, soy Klerk, el asistente inteligente de esta asesoría. Respondo a tus preguntas y reservo una reunión con un asesor. ¿En qué te puedo ayudar?" },
+      { from: "visitor", text: "Quiero comprar una casa. ¿Puedo reservar una reunión sobre una hipoteca?" },
+      { from: "klerk", text: "Claro. La primera reunión es sin compromiso. ¿Qué momento te va mejor?" },
+      { from: "visitor", text: "Viernes 10:30." },
+      { from: "klerk", text: "¡Perfecto! Entonces necesito algunos datos tuyos para confirmar la cita." },
+      { from: "visitor", text: "Ahmed El Amrani, ahmed@ejemplo.es, 687 654 321", form: [["Nombre completo", "Ahmed El Amrani"], ["Correo electrónico", "ahmed@ejemplo.es"], ["Teléfono", "687 654 321"]] },
+      { from: "klerk", text: "¡Gracias, Ahmed! La cita está en la agenda del asesor. Recibirás una confirmación por correo.", calendar: "Viernes 10:30" },
+    ],
+    lead: {
+      title: "Nueva cita: reunión informativa",
+      rows: [
+        ["Nombre", "Ahmed El Amrani"],
+        ["Necesidad", "Hipoteca para comprar vivienda"],
+        ["Cita", "Viernes 10:30"],
+        ["Contacto", "ahmed@ejemplo.es"],
+      ],
+      status: "Está en tu agenda",
+    },
+    boundary:
+      "Klerk reserva la reunión y explica tu forma de trabajar. El asesoramiento sobre hipotecas y finanzas sigue siendo cosa de tus asesores.",
   },
 } as const;
 
@@ -197,4 +267,10 @@ export function sectorHead(key: SectorKey) {
   };
 }
 
-export type IntakeTurn = { from: "visitor" | "klerk"; text: string };
+/** `form`: the visitor fills in a small form instead of typing; `calendar`: a card to add the appointment to the calendar. */
+export type IntakeTurn = {
+  from: "visitor" | "klerk";
+  text: string;
+  form?: readonly (readonly [string, string])[];
+  calendar?: string;
+};

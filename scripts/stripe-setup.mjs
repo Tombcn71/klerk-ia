@@ -1,6 +1,6 @@
 // Creates the Klerk IA products and prices in Stripe (once per Stripe account / mode).
 // Run: STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs
-// Prices are found back by their lookup key (klerk_inicio_month, klerk_crecimiento_year, ...), so no price ids live in the code.
+// Prices are found back by their lookup key (klerk_start_month, klerk_groei_year, ...), so no price ids live in the code.
 // Safe to run again: existing prices are left alone. The amounts come from lib/pricing.ts.
 import Stripe from "stripe";
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ for (const plan of plans) {
   const product =
     found.data[0] ??
     (await stripe.products.create({
-      name: `Klerk IA ${plan.name}`,
+      name: `Klerk ${plan.name}`,
       description: `${plan.desc} ${plan.conversations} conversaciones al mes.`,
       metadata: { klerk_plan: id },
     }));
@@ -47,6 +47,6 @@ for (const plan of plans) {
       recurring: { interval },
       lookup_key,
     });
-    console.log(`${lookup_key}: creado (${amount / 100} €)`);
+    console.log(`${lookup_key}: creado (€${amount / 100})`);
   }
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { euro, plans as plansData } from "@/lib/pricing";
-import { Link, useLang } from "./link";
-import { useState } from "react";
+import { GoogleLogo, MicrosoftLogo } from "./provider-logos";
+import { useLang } from "./link";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -13,8 +14,9 @@ import {
 } from "lucide-react";
 import { Switch } from "./ui/switch";
 import { ConnectSetup, TrainSetup, type AssistantView } from "./assistant-setup";
+import { LookSetup } from "./look-setup";
 
-type Screen = "train" | "connect" | "billing";
+type Screen = "train" | "connect" | "look" | "billing";
 const titles: Record<Screen, { title: string; subtitle: string }> = {
   train: {
     title: "Entrena a Klerk",
@@ -23,6 +25,10 @@ const titles: Record<Screen, { title: string; subtitle: string }> = {
   connect: {
     title: "Conexiones",
     subtitle: "Conecta tu agenda y pon a Klerk en tu web.",
+  },
+  look: {
+    title: "El aspecto de Klerk",
+    subtitle: "Así se ve Klerk en tu web.",
   },
   billing: {
     title: "Tu suscripción",
@@ -46,7 +52,7 @@ export function SaasScreen({
         <h1>{info.title}</h1>
         <p>{info.subtitle}</p>
       </header>
-      {screen === "train" ? <TrainSetup initial={assistant ?? null} /> : screen === "connect" ? <ConnectSetup initial={assistant ?? null} /> : <Billing {...billing} />}
+      {screen === "train" ? <TrainSetup initial={assistant ?? null} /> : screen === "connect" ? <ConnectSetup key={assistant?.key ?? "untrained"} initial={assistant ?? null} /> : screen === "look" ? <LookSetup initial={assistant ?? null} /> : <Billing {...billing} />}
     </div>
   );
 }
@@ -83,6 +89,13 @@ export function Billing({
   const highlight = (running ? current : preselect?.plan.toLowerCase()) ?? "crecimiento";
   const plans = plansData.map((p) => ({ name: p.name, price: annual ? p.yearly : p.monthly, desc: p.desc, perks: p.perks }));
 
+  // Back from Stripe with the browser's back button: the page is shown as it was left, so the buttons must work again.
+  useEffect(() => {
+    const reset = () => setBusy(null);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   // Starts the checkout (new customers) or opens the Stripe portal (everyone with a subscription).
   async function go(path: "checkout" | "portal", plan?: string) {
     setBusy(plan ?? "portal");
@@ -96,6 +109,11 @@ export function Billing({
       const json = (await res.json().catch(() => null)) as { url?: string } | null;
       if (json?.url) {
         window.location.assign(json.url);
+        return;
+      }
+      // Already a customer, or a colleague: their own page tells how it stands.
+      if (publicPage && (res.status === 409 || res.status === 403)) {
+        window.location.assign("/dashboard/suscripcion");
         return;
       }
     } catch {
@@ -137,7 +155,7 @@ export function Billing({
               <div>
                 <strong>
                   Klerk {plansData.find((p) => p.name.toLowerCase() === current)?.name ?? ""}
-                  {account.interval === "year" ? " · anual" : " · mensual"}
+                  {account.interval === "year" ? " · jaarlijks" : " · maandelijks"}
                 </strong>
                 <p>
                   {account.status === "trialing"
@@ -175,7 +193,7 @@ export function Billing({
           Anual <b>2 meses gratis</b>
         </span>
       </div>
-      <div className="pricing-grid">
+      <div className="pricing-grid" id="planes">
         {plans.map((plan) => {
           const id = plan.name.toLowerCase();
           const recommended = id === highlight;
@@ -183,7 +201,7 @@ export function Billing({
             <article className={`saas-card pricing-card ${recommended ? "recommended-plan" : ""}`} key={plan.name}>
               {recommended && (
                 <span className="recommended-label">
-                  {publicPage ? "EL MÁS ELEGIDO" : current === id ? "TU PLAN" : "EL MEJOR COMPAÑERO PARA TU OFICINA"}
+                  {publicPage ? "RECOMENDADO" : current === id ? "TU PLAN" : "EL MEJOR COMPAÑERO PARA TU OFICINA"}
                 </span>
               )}
               <h2>{plan.name}</h2>
@@ -198,13 +216,13 @@ export function Billing({
                   : "Cancelable cada mes"}
               </small>
               {publicPage ? (
-                <Link
-                  to="/dashboard/suscripcion"
-                  search={{ plan: id, interval: annual ? "year" : "month" }}
+                <button
                   className={`button ${recommended ? "button-dark" : "button-outline"}`}
+                  onClick={() => go("checkout", plan.name)}
+                  disabled={busy !== null}
                 >
                   Prueba {plan.name} gratis <ArrowUpRight size={16} />
-                </Link>
+                </button>
               ) : (
                 <button
                   className={`button ${recommended ? "button-dark" : "button-outline"}`}
@@ -218,7 +236,7 @@ export function Billing({
               <div className="plan-perks">
                 {plan.perks.map((perk) => (
                   <span key={perk}>
-                    <Check size={15} />
+                    {perk.includes("Google") ? <GoogleLogo /> : perk.includes("Microsoft") ? <MicrosoftLogo /> : <Check size={15} />}
                     {perk}
                   </span>
                 ))}

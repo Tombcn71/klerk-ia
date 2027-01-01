@@ -14,7 +14,7 @@ function TermsPage() {
       <article className="legal-copy">
         <section>
           <h2>1. Prestador</h2>
-          <p>Klerk IA es un asistente web digital e inteligente para clientes profesionales. Puedes contactarnos en <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+          <p>Klerk IA es un asistente web digital e inteligente para clientes profesionales. Klerk IA es un nombre comercial de Thomas Balthasar van Reijn, Calle Riera Blanca 196, 6º 4ª, 08902 L’Hospitalet de Llobregat (Barcelona), España. NIF: X6057414L. Puedes contactarnos en <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
         </section>
         <section>
           <h2>2. El servicio</h2>

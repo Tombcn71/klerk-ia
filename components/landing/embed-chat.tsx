@@ -3,8 +3,8 @@
 import { useCallback } from "react";
 import type { Dict } from "@/lib/i18n";
 import type { DemoData } from "@/lib/demo/types";
+import { themeVars } from "@/lib/theme";
 import { DemoChat } from "./demo-chat";
-import { themeVars } from "./demo-stage";
 
 // A question about costs never leads: information about the business comes first.
 const isAboutCost = (q: string) => /tarie|prijs|prijz|kost|precio|tarifa|price|pricing|cost|fees|rates|honorar/i.test(q);
@@ -14,6 +14,7 @@ export function EmbedChat({
   data,
   assistantName,
   assistantKey,
+  photo,
   side,
   device,
   labels,
@@ -21,6 +22,7 @@ export function EmbedChat({
   data: DemoData;
   assistantName: string;
   assistantKey: string;
+  photo: string;
   side: "left" | "right";
   device: "desktop" | "mobile";
   labels: Dict["demo"]["chat"];
@@ -38,6 +40,7 @@ export function EmbedChat({
         name={data.site.name}
         assistantName={assistantName}
         assistantKey={assistantKey}
+        photo={photo}
         greeting={data.greeting}
         quickReplies={[...data.quickReplies].sort((a, b) => Number(isAboutCost(a)) - Number(isAboutCost(b)))}
         knowledge={data.knowledge}

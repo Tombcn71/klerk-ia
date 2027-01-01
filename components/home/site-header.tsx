@@ -7,7 +7,7 @@ import { NavSectors } from "@/components/design/nav-sectors";
 import type { Locale } from "@/lib/i18n";
 import type { HomeCopy } from "@/lib/i18n/home";
 import { Logo } from "./logo";
-import { AuthActions } from "./auth-actions";
+import { AuthActions, MenuLogin } from "./auth-actions";
 import { localePath } from "@/lib/i18n/path";
 
 export function SiteHeader({ copy, lang }: { copy: HomeCopy; lang: Locale }) {
@@ -33,10 +33,14 @@ export function SiteHeader({ copy, lang }: { copy: HomeCopy; lang: Locale }) {
           <Link href={localePath(lang, "/contacto")} onClick={close}>
             {copy.contact}
           </Link>
+          <MenuLogin lang={lang} login={copy.login} />
+          <Link className="button button-dark menu-cta" href={localePath(lang, "/precios")} onClick={close}>
+            {copy.tryFree} <ArrowUpRight size={15} />
+          </Link>
         </nav>
         <div className="header-actions">
           <AuthActions lang={lang} login={copy.login} />
-          <Link className="button button-dark header-cta" href={localePath(lang, "#website-demo")}>
+          <Link className="button button-dark header-cta" href={localePath(lang, "/precios")}>
             {copy.tryFree} <ArrowUpRight size={15} />
           </Link>
           <button

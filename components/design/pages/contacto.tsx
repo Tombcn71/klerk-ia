@@ -22,10 +22,10 @@ function ContactPage() {
             </a>
             .
           </p>
-          <h2>¿Prefieres verlo tú primero?</h2>
-          <p>Escribe la URL de tu web y ve a Klerk en tu propia web en menos de un minuto.</p>
-          <Link to="/" hash="website-demo" className="button button-dark">
-            Míralo en tu web <ArrowUpRight size={16} />
+          <h2>¿Quieres probarlo tú?</h2>
+          <p>Regístrate, escribe la dirección de tu web y Klerk conocerá tu negocio.</p>
+          <Link to="/precios" className="button button-dark">
+            Prueba 14 días gratis <ArrowUpRight size={16} />
           </Link>
           <Link to="/precios" className="text-link sector-pricing-link">
             Ver planes y preguntas sobre precios <ArrowUpRight size={15} />

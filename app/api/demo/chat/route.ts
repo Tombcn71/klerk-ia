@@ -31,8 +31,8 @@ export async function POST(request: Request) {
     assistant = owned.assistantName;
     knowledge = (await knowledgeFor(owned)).slice(0, 60000);
     notifyTo = owned.notifyEmail || undefined;
-    calendar = await getConnection(owned.userId);
-    ownerId = owned.userId;
+    calendar = await getConnection(owned.officeId);
+    ownerId = owned.officeId;
   }
   const raw = Array.isArray(body?.messages) ? body.messages.slice(-30) : [];
   const turns: ChatTurn[] = raw
@@ -49,11 +49,13 @@ export async function POST(request: Request) {
   try {
     const { text: raw, appointment } = await answer(name, knowledge, turns, body?.kind === "self" ? "self" : "demo", assistant, notifyTo, typeof body?.key === "string", calendar, ownerId);
     // A closing line "OPCIONES: a | b | c" becomes tappable choices instead of text.
-    const m = raw.match(/\n?\s*(?:OPCIONES|OPTIES|OPTIONS)\s*:\s*(.+)\s*$/i);
+    const wantsForm = /(^|\n)\s*(?:FORMULARIO|FORMULIER)\s*(\n|$)/i.test(raw);
+    const clean = raw.replace(/(^|\n)\s*(?:FORMULARIO|FORMULIER)\s*(?=\n|$)/gi, "").trim();
+    const m = clean.match(/\n?\s*(?:OPCIONES|OPTIES|OPTIONS)\s*:\s*(.+)\s*$/i);
     const choices = m
       ? m[1].split("|").map((c) => c.trim().replace(/[.`]+$/g, "")).filter((c) => c && c.length <= 40).slice(0, 7)
       : [];
-    return NextResponse.json({ text: m ? raw.slice(0, m.index).trim() : raw, choices, appointment });
+    return NextResponse.json({ text: m ? clean.slice(0, m.index).trim() : clean, choices, appointment, form: wantsForm });
   } catch (e) {
     console.error("demo chat failed", e);
     return NextResponse.json({ error: "server" }, { status: 502 });

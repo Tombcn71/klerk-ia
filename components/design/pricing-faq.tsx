@@ -57,7 +57,7 @@ export function PricingFaq() {
             ¿Puedo probar primero, cambiar o cancelar?
             <Plus size={16} />
           </summary>
-          <p>Sí. Puedes probar la demo sin cuenta con tu propia web, tienes {trialDays} días gratis y puedes cancelar o cambiar de plan cada mes.</p>
+          <p>Sí. Tienes {trialDays} días gratis y puedes cancelar o cambiar de plan cada mes.</p>
         </details>
       </div>
     </section>

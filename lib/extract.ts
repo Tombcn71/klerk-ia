@@ -74,7 +74,7 @@ async function linesWithClaude(content: Anthropic.Messages.ContentBlockParam[]):
     system:
       "You read a price list of a business. Output ONLY the services with a price, one per line, exactly in the form `Name of the service: € 450` " +
       "(amount with a comma for cents, no thousands separator; add `al mes`, `por hora`, `al trimestre` or `al año` after the amount when the price repeats or is hourly; " +
-      "write `desde € 450` (or `vanaf € 450` in Dutch) when the price is a starting price). Keep the language of the document. No headings, no explanations, no VAT remarks, nothing that has no price.",
+      "write `desde € 450` when the price is a starting price). Keep the language of the document. No headings, no explanations, no VAT remarks, nothing that has no price.",
     messages: [{ role: "user", content }],
   });
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");

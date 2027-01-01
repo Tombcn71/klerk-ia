@@ -1,57 +1,60 @@
 import { NextResponse } from "next/server";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { viewer } from "@/lib/auth/session";
 import { getAccount, hasAccess, saveCustomer } from "@/lib/billing/accounts";
-import { isInterval, isPlan, lookupKey, siteUrl, stripe } from "@/lib/billing/stripe";
+import { isInterval, isPlan, priceFor, siteUrl, stripe } from "@/lib/billing/stripe";
+import { clientIp, rateLimit } from "@/lib/demo/rate-limit";
 import { trialDays } from "@/lib/pricing";
 
-/** Starts the Stripe Checkout (14 days free) for the signed-in user and returns its address. */
+/**
+ * Starts the Stripe Checkout (14 days free) and returns its address. Someone new comes straight from the pricing page and
+ * makes an account afterwards (/bienvenida); for someone who is signed in the subscription goes to their office right away.
+ */
 export async function POST(request: Request) {
-  const { userId } = await auth();
-  if (!userId) return NextResponse.json({ error: "auth" }, { status: 401 });
+  if (!rateLimit(`checkout:${clientIp(request)}`, 30)) return NextResponse.json({ error: "rate" }, { status: 429 });
   const s = stripe();
   if (!s) return NextResponse.json({ error: "not-configured" }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as { plan?: unknown; interval?: unknown; lang?: unknown } | null;
   if (!isPlan(body?.plan) || !isInterval(body?.interval)) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const lang = "es";
-  const prefix = "";
+  const site = siteUrl(request);
 
-  const account = await getAccount(userId);
-  // Someone with a running subscription changes plan in the Stripe portal, not through a second checkout.
-  if (hasAccess(account)) return NextResponse.json({ error: "has-subscription" }, { status: 409 });
+  const who = await viewer();
+  const officeId = who?.officeId ?? undefined;
+  if (who && (!officeId || who.role !== "owner")) return NextResponse.json({ error: "owner" }, { status: 403 });
 
-  const prices = await s.prices.list({ lookup_keys: [lookupKey(body.plan, body.interval)], active: true });
-  const price = prices.data[0];
-  if (!price) return NextResponse.json({ error: "no-price" }, { status: 500 });
-
-  let customerId = account?.customerId ?? null;
-  if (!customerId) {
-    const user = await currentUser();
-    const customer = await s.customers.create({
-      email: user?.primaryEmailAddress?.emailAddress,
-      name: [user?.firstName, user?.lastName].filter(Boolean).join(" ") || undefined,
-      metadata: { clerk_user_id: userId },
-    });
-    customerId = customer.id;
-    await saveCustomer(userId, customerId);
+  let customer: string | undefined;
+  if (who && officeId) {
+    const account = await getAccount(officeId);
+    // Someone with a running subscription changes plan in the Stripe portal, not through a second checkout.
+    if (hasAccess(account)) return NextResponse.json({ error: "has-subscription" }, { status: 409 });
+    customer = account?.customerId ?? undefined;
+    if (!customer) {
+      customer = (await s.customers.create({ email: who.email, name: who.name || undefined, metadata: { office_id: officeId } })).id;
+      await saveCustomer(officeId, customer);
+    }
   }
 
-  const base = siteUrl(request);
+  const price = await priceFor(s, body.plan, body.interval);
+  if (!price) return NextResponse.json({ error: "no-price" }, { status: 500 });
+
   const session = await s.checkout.sessions.create({
     mode: "subscription",
-    customer: customerId,
-    line_items: [{ price: price.id, quantity: 1 }],
-    subscription_data: { trial_period_days: trialDays, metadata: { clerk_user_id: userId } },
-    client_reference_id: userId,
+    line_items: [{ price, quantity: 1 }],
+    subscription_data: { trial_period_days: trialDays, ...(officeId && { metadata: { office_id: officeId } }) },
+    ...(customer && { customer, client_reference_id: officeId, customer_update: { name: "auto", address: "auto" } }),
     locale: lang,
+    // Named here on purpose: left to the Stripe dashboard, Checkout drops iDEAL for a subscription. No separate direct debit:
+    // paying with iDEAL already sets that up for the months after.
+    allowed_payment_method_types: ["ideal", "card"],
     allow_promotion_codes: true,
     billing_address_collection: "required",
-    // Stripe Tax works out the VAT: reverse charge (0%) for a business with a valid VAT number, the set rate otherwise.
+    // Stripe Tax works out the VAT: reverse charge (0%) for a business in another EU country, the set rate in Spain.
+    // Reverse charge needs the customer's VAT number, so it has to be filled in.
     automatic_tax: { enabled: true },
-    tax_id_collection: { enabled: true },
-    customer_update: { name: "auto", address: "auto" },
-    success_url: `${base}${prefix}/dashboard/suscripcion?status=success`,
-    cancel_url: `${base}${prefix}/dashboard/suscripcion?status=cancelled`,
+    tax_id_collection: { enabled: true, required: "if_supported" },
+    success_url: officeId ? `${site}/dashboard/suscripcion?status=success` : `${site}/bienvenida?start={CHECKOUT_SESSION_ID}`,
+    cancel_url: officeId ? `${site}/dashboard/suscripcion?status=cancelled` : `${site}/precios`,
   });
   return NextResponse.json({ url: session.url });
 }

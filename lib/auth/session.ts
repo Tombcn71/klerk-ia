@@ -1,0 +1,66 @@
+import { cache } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/demo/db";
+import { auth } from "./server";
+
+export type Role = "owner" | "member";
+export type Viewer = {
+  userId: string;
+  name: string;
+  email: string;
+  /** Everything (assistant, requests, files, subscription) belongs to the office. Null while an invitation is waiting for an answer. */
+  officeId: string | null;
+  role: Role;
+};
+
+/** The office someone works in: the one joined last. */
+export async function officeOf(userId: string): Promise<{ officeId: string; role: Role } | null> {
+  const sql = db();
+  if (!sql) return null;
+  const [row] = await sql<{ organizationId: string; role: string }[]>`
+    select "organizationId", role from klerk_office_members where "userId" = ${userId} order by "createdAt" desc, id limit 1`;
+  return row ? { officeId: row.organizationId, role: row.role === "owner" ? "owner" : "member" } : null;
+}
+
+export type OpenInvitation = { id: string; inviter: string; inviterEmail: string };
+
+export async function openInvitations(email: string): Promise<OpenInvitation[]> {
+  const sql = db();
+  if (!sql) return [];
+  return sql<OpenInvitation[]>`
+    select i.id, u.name as inviter, u.email as "inviterEmail"
+    from klerk_office_invitations i join klerk_users u on u.id = i."inviterId"
+    where lower(i.email) = ${email.toLowerCase()} and i.status = 'pending' and i."expiresAt" > now()
+    order by i."createdAt" desc`;
+}
+
+/** Nobody fills in an organisation: the first visit makes the office. The fixed id keeps two requests at once from making two. */
+async function createOffice(userId: string, name: string): Promise<{ officeId: string; role: Role }> {
+  const sql = db();
+  if (!sql) throw new Error("no database");
+  const id = `kantoor_${userId}`;
+  await sql.begin(async (tx) => {
+    await tx`insert into klerk_offices (id, name, slug, "createdAt") values (${id}, ${`Oficina de ${name}`.slice(0, 100)}, ${id.toLowerCase()}, now()) on conflict do nothing`;
+    await tx`insert into klerk_office_members (id, "organizationId", "userId", role, "createdAt") values (${`${id}_owner`}, ${id}, ${userId}, 'owner', now()) on conflict do nothing`;
+  });
+  return { officeId: id, role: "owner" };
+}
+
+/** Who is signed in, checked against the database; null when nobody is. */
+export const viewer = cache(async (): Promise<Viewer | null> => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const { id: userId, name, email } = session.user;
+  let office = await officeOf(userId);
+  if (!office && (await openInvitations(email)).length === 0) office = await createOffice(userId, name);
+  return { userId, name, email, officeId: office?.officeId ?? null, role: office?.role ?? "member" };
+});
+
+/** For dashboard pages: the signed-in person and their office, or on to the right screen. */
+export async function requireOffice(): Promise<Viewer & { officeId: string }> {
+  const v = await viewer();
+  if (!v) redirect("/acceder");
+  if (!v.officeId) redirect("/invitacion");
+  return { ...v, officeId: v.officeId };
+}

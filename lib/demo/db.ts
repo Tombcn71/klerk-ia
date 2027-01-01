@@ -10,6 +10,10 @@ export function db() {
   return (client ??= postgres(url.replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, ""), {
     max: 1,
     idle_timeout: 20,
+    connect_timeout: 10,
+    // No remembered statements: after a column is added, open connections would keep failing with
+    // "cached plan must not change result type" and pages would stay empty.
+    prepare: false,
   }));
 }
 
@@ -43,5 +47,9 @@ export function ensureLeadsTable(): Promise<void> {
     .then(() => sql`alter table klerk_leads add column if not exists appointment_start timestamptz`)
     .then(() => sql`alter table klerk_leads add column if not exists in_calendar boolean not null default false`)
     .then(() => sql`create index if not exists klerk_leads_user_idx on klerk_leads (user_id, created_at desc)`)
-    .then(() => undefined));
+    .then(() => undefined)
+    .catch((e) => {
+      ready = undefined; // a failed connection must not be remembered: the next request tries again
+      throw e;
+    }));
 }

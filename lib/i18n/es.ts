@@ -28,9 +28,12 @@ export const es = {
   widget: {
     title: "El asistente de IA inteligente",
     subtitle: "Responde al instante, reserva citas, capta nuevos clientes",
-    greeting: "¡Hola! Soy el asistente de Klerk IA. ¿En qué te puedo ayudar?",
-    pill: "Pregúntale a Klerk",
+    greeting: "Hola 👋 Soy Klerk",
+    greetingQuestion: "¿En qué te puedo ayudar?",
+    restart: "Empezar de nuevo",
+    pill: "Hazle una pregunta a Klerk",
     other: "Otra cosa…",
+    otherReply: "Cuéntamelo con calma, puedes escribirlo aquí abajo.",
     placeholder: "Escribe o pulsa el micrófono…",
     listening: "Te escucho…",
     close: "Cerrar",
@@ -38,33 +41,34 @@ export const es = {
     send: "Enviar",
     mic: "Habla con el chat",
     fallback:
-      "En tu web, Klerk responde a todo lo que aparece en ella. Escribe arriba la dirección de tu web y compruébalo tú mismo.",
+      "En tu web, Klerk responde a todo lo que aparece en ella. Pruébalo 14 días gratis y compruébalo tú mismo.",
     items: [
       {
         question: "¿Qué hace Klerk por mi negocio?",
         answer:
-          "Klerk responde a las preguntas de tus visitantes, reserva citas y recoge solicitudes, también por la noche. ¿Para qué tipo de negocio buscas un asistente?",
+          "Cada día entra gente en tu web con una pregunta y se vuelve a ir. A esa gente la atiendo yo. Respondo, digo lo que cuesta algo y pongo una cita en tu agenda si alguien la quiere, también por la noche. Cuéntame qué tipo de negocio tienes y te explico cómo sería en tu caso.",
         result: "Pregunta respondida",
-        choices: ["Gestoría", "Consultoría", "Centro de formación", "Empresa instaladora"],
+        choices: [],
       },
       {
         question: "¿Cómo funciona?",
         answer:
-          "Nos das la dirección de tu web, Klerk la lee y enseguida está en tu página. ¿Te enseño cómo queda?",
+          "Escribes la dirección de tu web y yo leo lo que hay en ella. Si también tienes una lista de precios o documentos, los añades. Después conectas tu agenda y pones una línea de código en tu web. A partir de ese momento puedo ayudar a tus visitantes.",
         result: "Explicación dada",
-        choices: ["Míralo en tu web", "¿Cuánto cuesta?", "¿Qué idiomas habla?"],
+        choices: [],
       },
       {
         question: "¿Puedo probarlo primero?",
-        answer: "Claro, gratis y sin cuenta. ¿Quieres escribir ya la dirección de tu web?",
-        result: "Demo lista para probar",
-        choices: ["Míralo en tu web", "¿Cómo funciona?", "¿Cuánto cuesta?"],
+        answer:
+          "Sí, los primeros 14 días son gratis. Eliges un plan, rellenas tus datos y después puedes configurarme y probarme con calma. Si cancelas dentro de esos 14 días, no pagas nada.",
+        result: "Listo para probar",
+        choices: ["Prueba 14 días gratis"],
       },
       {
         question: "¿Cuánto cuesta?",
-        answer: `${plans[0]!.name} ${euro(plans[0]!.monthly)}, ${plans[1]!.name} ${euro(plans[1]!.monthly)} al mes, IVA no incluido. ${trialDays} días gratis. ¿Quieres saber qué incluye?`,
+        answer: `${plans[0]!.name} cuesta ${euro(plans[0]!.monthly)} al mes por ${plans[0]!.conversations} conversaciones, y ${plans[1]!.name} cuesta ${euro(plans[1]!.monthly)} por ${plans[1]!.conversations} conversaciones. Sin IVA. Por lo demás, los dos incluyen lo mismo. Puedes cambiar de plan cuando quieras.`,
         result: "Planes explicados",
-        choices: [`¿Qué incluye ${plans[1]!.name}?`, "¿Puedo pagar al año?", "Míralo en tu web"],
+        choices: [],
       },
     ],
   },
@@ -136,7 +140,7 @@ export const es = {
     title: "En marcha en tres pasos",
     steps: [
       { title: "Conecta tu contenido", description: "Pega la dirección de tu web o sube documentos. Tu asistente aprende en minutos." },
-      { title: "Elige carácter y habilidades", description: "Elige una voz y un tono, y activa habilidades como presupuestos, citas o captación de contactos." },
+      { title: "Conecta tu agenda", description: "Conecta Google Calendar u Outlook. Klerk reserva citas en los momentos en que estás libre." },
       { title: "Añade una línea de código", description: "Pon el widget en tu web. Los visitantes pueden chatear o hablar al momento." },
     ],
   },
@@ -196,9 +200,9 @@ export const es = {
       server: "Algo ha ido mal al preparar la demo. Inténtalo otra vez.",
     },
     chat: {
-      pill: "Pregúntale a {name}",
+      pill: "Hazle una pregunta a {name}",
       other: "Otra cosa…",
-      pillPrice: "Pregúntale a Klerk",
+      pillPrice: "Hazle una pregunta a Klerk",
       titlePrefix: "Asistente inteligente",
       subtitle: "Demo · Pregúntame lo que quieras",
       ask: "Pregúntame lo que quieras…",

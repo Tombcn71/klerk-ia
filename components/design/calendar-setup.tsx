@@ -1,10 +1,20 @@
 "use client";
 
+import { GoogleLogo, MicrosoftLogo } from "./provider-logos";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "./toast";
+import { useBackToOverview } from "./use-back-to-overview";
 
-type Settings = { days: number[]; startHour: number; endHour: number; minutes: number; mode: "direct" | "ask" };
+type Kind = "phone" | "office" | "video" | "onsite";
+type Settings = { days: number[]; startHour: number; endHour: number; minutes: number; mode: "direct" | "ask"; kinds: Kind[]; address: string; videoLink: string };
+const KINDS: [Kind, string][] = [
+  ["phone", "Por teléfono"],
+  ["office", "En la oficina"],
+  ["video", "Videollamada"],
+  ["onsite", "En casa del cliente"],
+];
 type View = {
   connection: { provider: "google" | "microsoft"; account: string; settings: Settings } | null;
   available: { google: boolean; microsoft: boolean };
@@ -17,7 +27,11 @@ const NAME = { google: "Google Calendar", microsoft: "Outlook" } as const;
 const outcome = () => new URLSearchParams(window.location.search).get("agenda");
 
 /** Connect the agenda and choose three things: which days and hours, how long, and whether Klerk books straight away. */
+const LOGO = { google: <GoogleLogo />, microsoft: <MicrosoftLogo /> };
+
 export function CalendarSetup() {
+  const router = useRouter();
+  const backToOverview = useBackToOverview();
   const [view, setView] = useState<View | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,10 +54,13 @@ export function CalendarSetup() {
 
   async function save() {
     if (!settings) return;
+    if (settings.kinds.includes("office") && !settings.address.trim()) return toast("Escribe la dirección de tu oficina.", "error");
+    if (settings.kinds.includes("video") && !/^https:\/\/\S+$/.test(settings.videoLink.trim())) return toast("Pega el enlace completo de tu videollamada (empieza por https://).", "error");
     setBusy(true);
     const res = await fetch("/api/calendar", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(settings) });
     setBusy(false);
     toast(res.ok ? "Los ajustes de tu agenda se han guardado." : "No se ha podido guardar. Vuelve a intentarlo.", res.ok ? "ok" : "error");
+    if (res.ok) backToOverview();
   }
 
   async function disconnect() {
@@ -54,21 +71,22 @@ export function CalendarSetup() {
       setView((await res.json()) as View);
       setSettings(null);
       toast("Tu agenda se ha desconectado.");
+      router.refresh();
     }
   }
 
   const change = (patch: Partial<Settings>) => setSettings((s) => (s ? { ...s, ...patch } : s));
 
   return (
-    <article className="saas-card setup-card">
+    <article className="saas-card setup-card" id="agenda">
       <div className="card-heading">
         <div>
           <h2>2. Conecta tu agenda</h2>
-          <p>Klerk ve cuándo estás libre y pone las citas directamente en tu agenda.</p>
+          <p>Klerk ve cuándo estás libre y pone las citas directamente en tu agenda. Solo tus horas libres van a nuestro proveedor de IA, nunca lo que hay en tu agenda.</p>
         </div>
       </div>
 
-      {flag === "conectada" && (
+      {flag === "conectada" && view?.connection && (
         <p className="setup-note">
           <Check size={14} /> Tu agenda está conectada.
         </p>
@@ -79,30 +97,56 @@ export function CalendarSetup() {
         </p>
       )}
 
+      {flag === "permisos" && (
+        <p className="setup-note" role="alert">
+          Klerk necesita todas las casillas de la pantalla de Google. Pulsa otra vez Conectar y márcalas todas.
+        </p>
+      )}
+
+      {flag === "sin-agenda" && (
+        <p className="setup-note" role="alert">
+          Klerk no encuentra ninguna agenda en esta cuenta. Pulsa otra vez Conectar y elige la cuenta donde está tu agenda.
+        </p>
+      )}
+
       {!view && <p className="setup-note">Cargando…</p>}
 
-      {view && !view.connection && (
-        <div className="setup-form">
-          {(["google", "microsoft"] as const).map((p) =>
-            view.available[p] ? (
-              <a key={p} className="button button-dark" href={`/api/calendar/connect/${p}`}>
-                Conectar {NAME[p]}
-              </a>
-            ) : (
-              <button key={p} className="button button-outline" disabled>
-                {NAME[p]} llegará pronto
-              </button>
-            ),
-          )}
-        </div>
+      {view && (
+        <ul className="link-list">
+          {(["google", "microsoft"] as const).map((p) => {
+            const on = view.connection?.provider === p;
+            return (
+              <li key={p} className="link-row">
+                {LOGO[p]}
+                <div className="link-text">
+                  <strong>{NAME[p]}</strong>
+                  <span className={on ? "link-state on" : "link-state"}>
+                    {on ? (
+                      <>
+                        <Check size={14} /> Conectada{view.connection?.account ? ` (${view.connection.account})` : ""}
+                      </>
+                    ) : (
+                      "No conectada"
+                    )}
+                  </span>
+                </div>
+                {!on && !view.connection && (view.available[p] ? (
+                  <a className="button button-dark" href={`/api/calendar/connect/${p}`}>
+                    Conectar
+                  </a>
+                ) : (
+                  <button className="button button-outline" disabled>
+                    Llegará pronto
+                  </button>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {view?.connection && settings && (
         <div className="setup-options">
-          <p className="setup-note">
-            <Check size={14} /> Conectada: {NAME[view.connection.provider]}
-            {view.connection.account ? ` (${view.connection.account})` : ""}
-          </p>
           <div>
             <strong>¿Qué días puede Klerk dar citas?</strong>
             <div className="segmented" role="group" aria-label="Días laborables">
@@ -140,6 +184,28 @@ export function CalendarSetup() {
                 ))}
               </select>
             </div>
+          </div>
+          <div>
+            <strong>¿Cómo son las citas?</strong>
+            <div className="segmented" role="group" aria-label="Tipo de cita">
+              {KINDS.map(([kind, label]) => (
+                <button
+                  key={kind}
+                  className={settings.kinds.includes(kind) ? "active" : ""}
+                  aria-pressed={settings.kinds.includes(kind)}
+                  onClick={() => change({ kinds: settings.kinds.includes(kind) ? settings.kinds.filter((k) => k !== kind) : [...settings.kinds, kind] })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <small>Si eliges más de una, Klerk pregunta al visitante cuál prefiere.</small>
+            {settings.kinds.includes("office") && (
+              <input className="setup-select setup-wide" value={settings.address} placeholder="Dirección de tu oficina" aria-label="Dirección de tu oficina" onChange={(e) => change({ address: e.target.value })} />
+            )}
+            {settings.kinds.includes("video") && (
+              <input className="setup-select setup-wide" value={settings.videoLink} placeholder="https://meet.google.com/..." aria-label="Enlace de tu videollamada" onChange={(e) => change({ videoLink: e.target.value })} />
+            )}
           </div>
           <div>
             <strong>¿Cuánto dura una cita?</strong>

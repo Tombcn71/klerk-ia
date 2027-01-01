@@ -1,7 +1,7 @@
 import { db } from "@/lib/demo/db";
 
 export type Account = {
-  userId: string;
+  officeId: string;
   customerId: string | null;
   subscriptionId: string | null;
   plan: string | null;
@@ -15,7 +15,7 @@ export type Account = {
 
 let ready: Promise<void> | undefined;
 
-/** One row per Clerk user: the link to their Stripe customer and subscription. */
+/** One row per office (the column is still called user_id): the link to its Stripe customer and subscription. */
 function ensureTable(): Promise<void> {
   const sql = db();
   if (!sql) return Promise.resolve();
@@ -32,7 +32,11 @@ function ensureTable(): Promise<void> {
       cancel_at_period_end boolean not null default false,
       updated_at timestamptz not null default now()
     )
-  `.then(() => undefined));
+  `.then(() => undefined)
+    .catch((e) => {
+      ready = undefined; // a failed connection must not be remembered: the next request tries again
+      throw e;
+    }));
 }
 
 type Row = {
@@ -48,7 +52,7 @@ type Row = {
 };
 
 const toAccount = (r: Row): Account => ({
-  userId: r.user_id,
+  officeId: r.user_id,
   customerId: r.customer_id,
   subscriptionId: r.subscription_id,
   plan: r.plan,
@@ -59,20 +63,20 @@ const toAccount = (r: Row): Account => ({
   cancelAtPeriodEnd: r.cancel_at_period_end,
 });
 
-export async function getAccount(userId: string): Promise<Account | null> {
+export async function getAccount(officeId: string): Promise<Account | null> {
   const sql = db();
   if (!sql) return null;
   await ensureTable();
-  const [row] = await sql<Row[]>`select * from klerk_accounts where user_id = ${userId}`;
+  const [row] = await sql<Row[]>`select * from klerk_accounts where user_id = ${officeId}`;
   return row ? toAccount(row) : null;
 }
 
-export async function saveCustomer(userId: string, customerId: string): Promise<void> {
+export async function saveCustomer(officeId: string, customerId: string): Promise<void> {
   const sql = db();
   if (!sql) return;
   await ensureTable();
   await sql`
-    insert into klerk_accounts (user_id, customer_id) values (${userId}, ${customerId})
+    insert into klerk_accounts (user_id, customer_id) values (${officeId}, ${customerId})
     on conflict (user_id) do update set customer_id = excluded.customer_id, updated_at = now()
   `;
 }
@@ -80,7 +84,7 @@ export async function saveCustomer(userId: string, customerId: string): Promise<
 export type SubscriptionUpdate = {
   customerId: string;
   /** Only needed when the customer is not known yet. */
-  userId?: string;
+  officeId?: string;
   subscriptionId: string | null;
   plan: string | null;
   interval: "month" | "year" | null;
@@ -102,10 +106,10 @@ export async function saveSubscription(u: SubscriptionUpdate): Promise<void> {
     where customer_id = ${u.customerId}
     returning user_id
   `;
-  if (updated.length === 0 && u.userId) {
+  if (updated.length === 0 && u.officeId) {
     await sql`
       insert into klerk_accounts (user_id, customer_id, subscription_id, plan, interval, status, trial_end, period_end, cancel_at_period_end)
-      values (${u.userId}, ${u.customerId}, ${u.subscriptionId}, ${u.plan}, ${u.interval}, ${u.status}, ${u.trialEnd}, ${u.periodEnd}, ${u.cancelAtPeriodEnd})
+      values (${u.officeId}, ${u.customerId}, ${u.subscriptionId}, ${u.plan}, ${u.interval}, ${u.status}, ${u.trialEnd}, ${u.periodEnd}, ${u.cancelAtPeriodEnd})
       on conflict (user_id) do update set customer_id = excluded.customer_id, subscription_id = excluded.subscription_id,
         plan = excluded.plan, interval = excluded.interval, status = excluded.status, trial_end = excluded.trial_end,
         period_end = excluded.period_end, cancel_at_period_end = excluded.cancel_at_period_end, updated_at = now()

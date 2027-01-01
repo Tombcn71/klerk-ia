@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { viewer } from "@/lib/auth/session";
 import { authUrl, configured } from "@/lib/calendar/providers";
 import type { Provider } from "@/lib/calendar/store";
 
@@ -7,11 +7,11 @@ import type { Provider } from "@/lib/calendar/store";
 export async function GET(request: Request, ctx: { params: Promise<{ provider: string }> }) {
   const { provider } = await ctx.params;
   if (provider !== "google" && provider !== "microsoft") return NextResponse.json({ error: "invalid" }, { status: 404 });
-  const { userId } = await auth();
+  const officeId = (await viewer())?.officeId;
   const origin = new URL(request.url).origin;
-  if (!userId) return NextResponse.redirect(`${origin}/acceder`);
+  if (!officeId) return NextResponse.redirect(`${origin}/acceder`);
   if (!configured(provider)) return NextResponse.redirect(`${origin}/dashboard/asistente?agenda=no-disponible`);
-  const state = crypto.randomUUID();
+  const state = `cal_${crypto.randomUUID()}`; // the callback also serves signing in; this tells them apart
   const res = NextResponse.redirect(authUrl(provider as Provider, `${origin}/api/calendar/callback/${provider}`, state));
   res.cookies.set("klerk_cal_state", state, { httpOnly: true, secure: origin.startsWith("https"), sameSite: "lax", maxAge: 600, path: "/api/calendar" });
   return res;

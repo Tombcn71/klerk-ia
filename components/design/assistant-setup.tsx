@@ -2,31 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, FileText, Globe2, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
-import { Link } from "./link";
 import { CalendarSetup } from "./calendar-setup";
 import { toast } from "./toast";
 import { SITE_URL } from "@/lib/site";
+import { useBackToOverview } from "./use-back-to-overview";
+import { patchAssistant } from "./patch-assistant";
+import { TrainFirst } from "./train-first";
+import type { AssistantView } from "@/lib/assistants";
 
-export type AssistantView = {
-  key: string;
-  siteUrl: string;
-  name: string;
-  assistantName: string;
-  position: "left" | "right";
-  prices: string;
-  notifyEmail: string;
-};
-
-type Patch = { position?: "left" | "right"; assistantName?: string; prices?: string; notifyEmail?: string };
+export type { AssistantView };
 
 /** Customers always load the widget from the live site, wherever the dashboard is opened. */
 const SITE = SITE_URL;
-
-async function patchAssistant(body: Patch): Promise<AssistantView | null> {
-  const res = await fetch("/api/assistant", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = (await res.json().catch(() => null)) as { assistant?: AssistantView | null } | null;
-  return res.ok && json?.assistant ? json.assistant : null;
-}
 
 const ERRORS: Record<string, string> = {
   size: "Este archivo es demasiado grande (máximo 5 MB).",
@@ -39,8 +26,9 @@ const ERRORS: Record<string, string> = {
 
 type DocFile = { id: string; name: string; chars: number };
 
-/** Entrena a Klerk: the website, the prices, the documents. */
+/** Train Klerk IA: the website, the prices, the documents. */
 export function TrainSetup({ initial }: { initial: AssistantView | null }) {
+  const backToOverview = useBackToOverview();
   const [assistant, setAssistant] = useState<AssistantView | null>(initial);
   const [url, setUrl] = useState(initial?.siteUrl ?? "");
   const [reading, setReading] = useState<"idle" | "reading" | "failed">("idle");
@@ -75,6 +63,7 @@ export function TrainSetup({ initial }: { initial: AssistantView | null }) {
         setAssistant(json.assistant);
         setReading("idle");
         toast(`Klerk ya conoce ${json.assistant.name}.`);
+        backToOverview();
         return;
       }
     } catch {
@@ -114,6 +103,7 @@ export function TrainSetup({ initial }: { initial: AssistantView | null }) {
       setPricesState("saved");
       setPricesNote("");
       toast("Tus precios se han guardado.");
+      backToOverview();
     } else {
       setPricesState("error");
       toast("No se ha podido guardar. Vuelve a intentarlo.", "error");
@@ -300,27 +290,13 @@ export function TrainSetup({ initial }: { initial: AssistantView | null }) {
 
 /** Agenda & website: where requests go, the agenda, the line for the website. */
 export function ConnectSetup({ initial }: { initial: AssistantView | null }) {
+  const backToOverview = useBackToOverview();
   const [assistant, setAssistant] = useState<AssistantView | null>(initial);
   const [copied, setCopied] = useState(false);
-  const [name, setName] = useState(initial?.assistantName ?? "");
   const [email, setEmail] = useState(initial?.notifyEmail ?? "");
 
   if (!assistant) {
-    return (
-      <article className="saas-card setup-card">
-        <div className="card-heading">
-          <div>
-            <h2>Primero, entrena a Klerk</h2>
-            <p>Klerk tiene que conocer tu web antes de poder conectarlo.</p>
-          </div>
-        </div>
-        <div className="setup-form">
-          <Link className="button button-dark" to="/dashboard/entrenar">
-            <Sparkles size={16} /> Entrena a Klerk
-          </Link>
-        </div>
-      </article>
-    );
+    return <TrainFirst />;
   }
 
   const snippet = `<script src="${SITE}/widget.js" data-key="${assistant.key}" async></script>`;
@@ -348,7 +324,10 @@ export function ConnectSetup({ initial }: { initial: AssistantView | null }) {
             className="button button-dark"
             onClick={async () => {
               const a = await patchAssistant({ notifyEmail: email });
-              if (a) setAssistant(a);
+              if (a) {
+                setAssistant(a);
+                backToOverview();
+              }
               toast(a ? "Tu correo se ha guardado." : "Este correo no es válido. Revísalo y vuelve a intentarlo.", a ? "ok" : "error");
             }}
           >
@@ -359,7 +338,7 @@ export function ConnectSetup({ initial }: { initial: AssistantView | null }) {
 
       <CalendarSetup />
 
-      <article className="saas-card setup-card">
+      <article className="saas-card setup-card" id="website">
         <div className="card-heading">
           <div>
             <h2>3. Pon a Klerk en tu web</h2>
@@ -388,54 +367,15 @@ export function ConnectSetup({ initial }: { initial: AssistantView | null }) {
           </button>
         </div>
 
-        <div className="setup-options">
-          <div>
-            <strong>¿Dónde va el botón en el ordenador?</strong>
-            <div className="segmented" role="group" aria-label="Posición del botón">
-              {(["left", "right"] as const).map((side) => (
-                <button
-                  key={side}
-                  className={assistant.position === side ? "active" : ""}
-                  onClick={async () => {
-                    const a = await patchAssistant({ position: side });
-                    if (a) setAssistant(a);
-                    toast(a ? "La posición del botón se ha guardado." : "No se ha podido guardar.", a ? "ok" : "error");
-                  }}
-                  aria-pressed={assistant.position === side}
-                >
-                  {side === "left" ? "Abajo a la izquierda" : "Abajo a la derecha"}
-                </button>
-              ))}
-            </div>
-            <small>En el móvil, el botón siempre va en el centro.</small>
-          </div>
-          <div>
-            <strong>Nombre en el botón</strong>
-            <div className="setup-form">
-              <input
-                type="text"
-                value={name}
-                placeholder="Klerk"
-                maxLength={40}
-                onChange={(e) => {
-                  setName(e.target.value);
-                }}
-                aria-label="Nombre del asistente"
-              />
-              <button
-                className="button button-outline"
-                onClick={async () => {
-                  const a = await patchAssistant({ assistantName: name });
-                  if (a) setAssistant(a);
-                  toast(a ? "El nombre del botón se ha guardado." : "No se ha podido guardar.", a ? "ok" : "error");
-                }}
-              >
-                Guardar
-              </button>
-            </div>
-            <small>El botón dice: &ldquo;Pregunta a {name.trim() || "Klerk"}&rdquo;.</small>
-          </div>
-        </div>
+        <p className="setup-note">
+          {assistant.installed ? (
+            <>
+              <Check size={14} /> Klerk ya está en tu web.
+            </>
+          ) : (
+            "¿Ya has puesto la línea en tu web? Abre tu web una vez y Klerk verá que ha funcionado."
+          )}
+        </p>
       </article>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { auth } from "@clerk/nextjs/server";
+import { DashboardLoading } from "@/components/design/dashboard-loading";
+import { requireAccess } from "@/lib/billing/access";
 import { RequestCard } from "@/components/design/dashboard-views";
 import { requestsFor } from "@/lib/requests";
 
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 async function Requests() {
-  const { userId } = await auth();
-  const list = userId ? await requestsFor(userId) : [];
+  const { officeId } = await requireAccess();
+  const list = await requestsFor(officeId);
   return (
     <div className="dash">
       <header className="dash-head">
@@ -34,9 +35,9 @@ async function Requests() {
   );
 }
 
-export default function DashboardSolicitudesPage() {
+export default function DashboardAanvragenPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<DashboardLoading />}>
       <Requests />
     </Suspense>
   );

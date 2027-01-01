@@ -1,34 +1,25 @@
 "use client";
 
-import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Show, UserButton } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth/client";
 import type { Locale } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/path";
 
-/** Header buttons: "Inloggen" when signed out, "Dashboard" and the account menu when signed in. */
-export function AuthActions({ lang, login }: { lang: Locale; login: string }) {
-  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
-    return (
-      <Link className="login-button" href={localePath(lang, "/acceder")}>
-        {login} <ArrowUpRight size={13} />
-      </Link>
-    );
-  }
+/** "Inloggen" when signed out, "Dashboard" when signed in. */
+function AccountLink({ lang, login, className }: { lang: Locale; login: string; className: string }) {
+  const { data } = authClient.useSession();
   return (
-    <Suspense fallback={<span className="login-button">{login}</span>}>
-      <Show when="signed-out">
-        <Link className="login-button" href={localePath(lang, "/acceder")}>
-          {login} <ArrowUpRight size={13} />
-        </Link>
-      </Show>
-      <Show when="signed-in">
-        <Link className="login-button" href={localePath(lang, "/dashboard")}>
-          Dashboard <ArrowUpRight size={13} />
-        </Link>
-        <UserButton />
-      </Show>
-    </Suspense>
+    <Link className={className} href={localePath(lang, data ? "/dashboard" : "/acceder")}>
+      {data ? "Dashboard" : login} <ArrowUpRight size={13} />
+    </Link>
   );
 }
+
+type Props = { lang: Locale; login: string };
+
+/** In the header on a wide screen. */
+export const AuthActions = (props: Props) => <AccountLink {...props} className="login-button" />;
+
+/** In the menu, on screens where the header has no room for it. */
+export const MenuLogin = (props: Props) => <AccountLink {...props} className="menu-login" />;

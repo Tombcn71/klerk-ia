@@ -18,7 +18,7 @@ function received(d: Date): string {
   return f({ day: "numeric", month: "long" }).format(d);
 }
 
-export type Step = { label: string; hint: string; done: boolean; to: string };
+export type Step = { label: string; hint: string; done: boolean; to: string; hash?: string };
 
 /** One calm line when everything is connected; otherwise a notice for each thing that is not. */
 export function Status({ steps }: { steps: Step[] }) {
@@ -42,7 +42,7 @@ export function Status({ steps }: { steps: Step[] }) {
             <strong>{s.label}</strong>
             <small>{s.hint}</small>
           </span>
-          <Link className="dash-link" to={s.to}>
+          <Link className="dash-link" to={s.to} hash={s.hash}>
             Resolver <ArrowRight size={14} />
           </Link>
         </div>

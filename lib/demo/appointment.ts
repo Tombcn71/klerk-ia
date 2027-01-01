@@ -33,5 +33,5 @@ export function amsterdamToUtc(local: string): number | null {
 export function todayLine(now = new Date()): string {
   const day = new Intl.DateTimeFormat("es-ES", { timeZone: ZONE, weekday: "long", year: "numeric", month: "long", day: "numeric" }).format(now);
   const time = new Intl.DateTimeFormat("es-ES", { timeZone: ZONE, hour: "2-digit", minute: "2-digit" }).format(now);
-  return `Today is ${day}, ${time} (Madrid time).`;
+  return `Het is nu ${day}, ${time} (Nederlandse tijd).`;
 }

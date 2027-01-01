@@ -1,6 +1,6 @@
 /*
  * Klerk IA widget. One line on the customer's website:
- *   <script src="https://mooi-assistent.vercel.app/widget.js" data-key="kl_..." async></script>
+ *   <script src="https://www.klerkia.es/widget.js" data-key="kl_..." async></script>
  * Optional: data-position="left" or "right" (desktop corner; the dashboard setting is used otherwise).
  * On a phone the button always sits in the middle at the bottom.
  * The chat itself runs in an iframe, so the website's own styles and scripts cannot disturb it.

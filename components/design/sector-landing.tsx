@@ -4,7 +4,7 @@ import { NavSectors } from "./nav-sectors";
 import { SectorChatDemo } from "./sector-chat-demo";
 import { SupportLinks } from "./public-support";
 import { Link, useLang } from "./link";
-import { AuthActions } from "@/components/home/auth-actions";
+import { AuthActions, MenuLogin } from "@/components/home/auth-actions";
 import { ArrowUpRight, Check, MessageSquare, Menu, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
@@ -19,14 +19,8 @@ export function SectorLanding({ sector }: { sector: SectorKey }) {
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="brand" aria-label="Página de inicio de Klerk IA">
-            <span className="brand-icon">
-              <MessageSquare size={23} strokeWidth={2.1} />
-              <span />
-            </span>
-            <span>
-              klerk<span className="brand-ai">IA</span>
-              <span className="brand-period">.</span>
-            </span>
+            <MessageSquare size={24} />
+            klerk<span className="brand-ai">IA.</span>
           </Link>
           <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Navegación principal">
             <Link to="/" hash="funciones">
@@ -35,11 +29,15 @@ export function SectorLanding({ sector }: { sector: SectorKey }) {
             <NavSectors />
             <Link to="/precios">Precios</Link>
             <Link to="/contacto">Contacto</Link>
+            <MenuLogin lang={lang} login="Acceder" />
+            <Link to="/precios" className="button button-dark menu-cta">
+              Prueba gratis <ArrowUpRight size={15} />
+            </Link>
           </nav>
           <div className="header-actions">
             <AuthActions lang={lang} login="Acceder" />
-            <Link to="/" hash="website-demo" className="button button-dark header-cta">
-              Míralo en tu web <ArrowUpRight size={15} />
+            <Link to="/precios" className="button button-dark header-cta">
+              Prueba gratis <ArrowUpRight size={15} />
             </Link>
             <button
               className="mobile-toggle"
@@ -62,12 +60,12 @@ export function SectorLanding({ sector }: { sector: SectorKey }) {
               <em>{data.emphasis}</em>
             </h1>
             <p>{data.description}</p>
-            <Link to="/" hash="website-demo" className="button button-dark">
-              Míralo en tu web <ArrowUpRight size={16} />
+            <Link to="/precios" className="button button-dark">
+              Prueba 14 días gratis <ArrowUpRight size={16} />
             </Link>
-            <small>Escribe la URL de tu web y ve a Klerk en tu propia web en menos de un minuto. Sin cuenta.</small>
+            <small>Cancela cuando quieras.</small>
           </div>
-          <aside className="sector-conversation" aria-label="Conversación de ejemplo">
+          <aside className="sector-conversation" aria-label="Primera conversación">
             <div className="sector-conversation-header">
               <Sparkles size={22} aria-label="Asistente de IA" />
               <div>
@@ -99,12 +97,12 @@ export function SectorLanding({ sector }: { sector: SectorKey }) {
         </section>
         <section className="container">
           <div className="public-pricing-help">
-            <h2>Mira a Klerk en tu web.</h2>
+            <h2>Pon a Klerk en tu web.</h2>
             <p>
-              Empieza con la URL de tu web y en menos de un minuto verás cómo funciona Klerk en ella.
+              Regístrate, escribe la dirección de tu web y Klerk conocerá tu negocio.
             </p>
-            <Link to="/" hash="website-demo" className="button button-dark">
-              Míralo en tu web <ArrowUpRight size={16} />
+            <Link to="/precios" className="button button-dark">
+              Prueba 14 días gratis <ArrowUpRight size={16} />
             </Link>
             <Link to="/precios" className="text-link sector-pricing-link">
               Ver los planes <ArrowUpRight size={16} />
@@ -115,10 +113,11 @@ export function SectorLanding({ sector }: { sector: SectorKey }) {
       <footer className="site-footer container">
         <div className="sector-footer-links">
           <Link to="/">Inicio</Link>
-          <Link to="/gestorias">Gestorías</Link>
-          <Link to="/consultorias">Consultorías</Link>
-          <Link to="/formacion">Centros de formación</Link>
-          <Link to="/instaladores">Empresas instaladoras</Link>
+          {Object.entries(sectorPages).map(([key, sector]) => (
+            <Link key={key} to={`/${key}`}>
+              {sector.name}
+            </Link>
+          ))}
           <Link to="/precios">Precios</Link>
         </div>
         <div className="footer-bottom">

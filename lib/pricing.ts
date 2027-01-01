@@ -18,7 +18,19 @@ export type Plan = {
 const num = (n: number) => n.toLocaleString("es-ES");
 
 /** Everything in Klerk is in every plan. The plans only differ in the number of conversations per month. */
-const included = ["Tu web como conocimiento", "Responder preguntas y captar contactos", "Citas y presupuestos", "Conversaciones por voz"];
+const included = [
+  "Entrenado con tu web, tus documentos y tus listas de precios",
+  "Reserva citas directamente en tu agenda",
+  "Conexión con Google Calendar",
+  "Conexión con Microsoft Outlook",
+  "Calcula precios y recoge solicitudes de presupuesto",
+  "Atiende a nuevos clientes de día y de noche",
+  "Cada solicitud, al momento en tu correo y en tu panel",
+  "Responde en el idioma de tu visitante",
+  "Los visitantes pueden escribir o dictar",
+  "Con el color de tu propia web",
+  "Para usar junto con tus compañeros",
+];
 
 const make = (name: Plan["name"], monthly: number, conversations: number, desc: string): Plan => ({
   name,
@@ -31,7 +43,7 @@ const make = (name: Plan["name"], monthly: number, conversations: number, desc: 
 });
 
 export const plans: Plan[] = [
-  make("Inicio", 99, 200, "Un primer paso inteligente."),
+  make("Inicio", 79, 200, "Un primer paso inteligente."),
   make("Crecimiento", 149, 500, "Más margen para tu negocio."),
 ];
 
@@ -49,7 +61,7 @@ export function pricingKnowledge(): string {
   );
   return (
     `Precios de Klerk IA (IVA no incluido): ${lines.join(" ")} ` +
-    `Cada plan lo incluye todo: la web como conocimiento, responder preguntas, captar contactos, citas, presupuestos y conversaciones por voz. La única diferencia es el número de conversaciones. Pago anual = 2 meses gratis. ${trialDays} días de prueba gratis; después se cancela cuando quieras, mes a mes. ` +
+    `Cada plan lo incluye todo: ${included.join("; ")}. La única diferencia es el número de conversaciones. Pago anual = 2 meses gratis. ${trialDays} días de prueba gratis; después se cancela cuando quieras, mes a mes. ` +
     `Conversaciones extra: ${euro(extraBlock.price)} por cada ${extraBlock.conversations} conversaciones.`
   );
 }
