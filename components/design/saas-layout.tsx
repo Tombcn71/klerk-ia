@@ -28,7 +28,7 @@ export function SaasLayout({ children }: { children: ReactNode }) {
             <span />
           </span>
           <span>
-            klerk<span className="brand-ai">AI</span>
+            klerk<span className="brand-ai">IA</span>
             <span className="brand-period">.</span>
           </span>
         </Link>
