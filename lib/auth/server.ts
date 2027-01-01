@@ -2,10 +2,10 @@ import { after } from "next/server";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
-import { Pool } from "pg";
 import { getAssistantForOffice } from "@/lib/assistants";
 import { getAccount } from "@/lib/billing/accounts";
 import { deleteConnectionOf } from "@/lib/calendar/store";
+import { makePool } from "@/lib/demo/db";
 import { plainName, sendAccountMail } from "./mail";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -25,12 +25,7 @@ export async function hasOwnKlerk(officeId: string): Promise<boolean> {
 export const auth = betterAuth({
   appName: "Klerk IA",
   baseURL,
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL?.replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, ""),
-    max: 3,
-    idleTimeoutMillis: 20000,
-    connectionTimeoutMillis: 10000,
-  }),
+  database: makePool(3),
   user: { modelName: "klerk_users" },
   session: { modelName: "klerk_sessions" },
   account: { modelName: "klerk_logins", encryptOAuthTokens: true },

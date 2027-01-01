@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
+import { adminLoginAction } from "@/app/[lang]/admin/actions";
 import { authClient } from "@/lib/auth/client";
 import { Link } from "./link";
 import { GoogleLogo, MicrosoftLogo } from "./provider-logos";
@@ -9,10 +10,10 @@ import { GoogleLogo, MicrosoftLogo } from "./provider-logos";
 type Provider = "google" | "microsoft";
 
 /** The frame around every account screen: just the form, centred. */
-export function AccountFrame({ title, lead, children }: { title: ReactNode; lead?: ReactNode; children: ReactNode }) {
+export function AccountFrame({ title, lead, middle = false, children }: { title: ReactNode; lead?: ReactNode; /** In the middle of the screen, from top to bottom too. */ middle?: boolean; children: ReactNode }) {
   return (
     <div className="site-shell">
-      <main className="account-page container">
+      <main className={`account-page container ${middle ? "account-middle" : ""}`}>
         <Link to="/" className="text-link">
           <ArrowLeft size={15} />
           Volver a Klerk IA
@@ -173,6 +174,31 @@ export function AccountScreen({
           Al registrarte aceptas nuestras <Link to="/condiciones">condiciones</Link> y nuestra <Link to="/privacidad">política de privacidad</Link>.
         </p>
       )}
+    </AccountFrame>
+  );
+}
+
+/** One password, no account: see ADMIN_PASSWORD. */
+export function AdminLogin({ ready }: { ready: boolean }) {
+  const [error, action, busy] = useActionState(adminLoginAction, "");
+  return (
+    <AccountFrame title={<>Hola <em>Martina.</em></>} middle>
+      <div className="login-card">
+        {ready ? (
+          <form action={action}>
+            <label className="field-label">
+              Contraseña
+              <input name="password" type="password" autoComplete="current-password" required maxLength={200} autoFocus />
+            </label>
+            {error && <p className="login-error" role="alert">{error}</p>}
+            <button type="submit" className="button button-dark" disabled={busy}>
+              Acceder
+            </button>
+          </form>
+        ) : (
+          <p>Primero pon ADMIN_PASSWORD en la configuración, con al menos 12 caracteres.</p>
+        )}
+      </div>
     </AccountFrame>
   );
 }

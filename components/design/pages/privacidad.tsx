@@ -26,7 +26,7 @@ function PrivacyPage() {
         </section>
         <section>
           <h2>3. ¿Para qué los usamos?</h2>
-          <p>Solo para prestar el servicio, responder preguntas y ponernos en contacto contigo. No vendemos datos ni mostramos anuncios.</p>
+          <p>Solo para prestar el servicio, responder preguntas y ponernos en contacto contigo. Para ayudarte, en Klerk IA podemos ver tu panel contigo y cambiar ajustes por ti. No vendemos datos ni mostramos anuncios.</p>
         </section>
         <section>
           <h2>4. Cookies y tecnología</h2>

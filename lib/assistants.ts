@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { db } from "@/lib/demo/db";
+import { complete, db } from "@/lib/demo/db";
 import type { DemoData } from "@/lib/demo/types";
 import { documentsText } from "@/lib/files";
 import { getDictionary } from "@/lib/i18n";
@@ -54,12 +54,14 @@ function ensureTable(): Promise<void> {
       updated_at timestamptz not null default now()
     )
   `
-    .then(() => sql`alter table klerk_assistants add column if not exists prices text not null default ''`)
-    .then(() => sql`alter table klerk_assistants add column if not exists notify_email text not null default ''`)
-    .then(() => sql`alter table klerk_assistants add column if not exists title text not null default ''`)
-    .then(() => sql`alter table klerk_assistants add column if not exists color text not null default ''`)
-    .then(() => sql`alter table klerk_assistants add column if not exists photo text not null default ''`)
-    .then(() => sql`alter table klerk_assistants add column if not exists installed_at timestamptz`)
+    .then(() => complete("klerk_assistants", {
+      prices: "text not null default ''",
+      notify_email: "text not null default ''",
+      title: "text not null default ''",
+      color: "text not null default ''",
+      photo: "text not null default ''",
+      installed_at: "timestamptz",
+    }))
     .then(() => undefined)
     .catch((e) => {
       ready = undefined; // a failed connection must not be remembered: the next request tries again

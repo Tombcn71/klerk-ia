@@ -2688,7 +2688,7 @@
   }
   .dash-stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 14px;
   }
   .dash-stat {
@@ -2878,6 +2878,248 @@
   }
   .dash .setup-select {
     font-size: 15px;
+  }
+  .account-page.account-middle {
+    display: grid;
+    align-content: center;
+    min-height: 100dvh;
+    padding-block: 96px;
+  }
+  .account-middle > .text-link {
+    position: absolute;
+    top: 24px;
+  }
+  .account-middle .account-grid {
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+  }
+  /* Admin: companies to call, and looking along with a customer. */
+  .watch-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 860px;
+    margin: 0 auto 24px;
+    padding: 14px 18px;
+    border: 1px solid #f2c9a8;
+    border-radius: 14px;
+    background: #fff4ea;
+    font-size: 15px;
+  }
+  .watch-banner > span {
+    flex: 1 1 260px;
+  }
+  .watch-banner > svg {
+    flex: none;
+    color: #c2410c;
+  }
+  .saas-app .watch-banner .button {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+  .crm-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .crm-tile {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+  }
+  .crm-tile.due {
+    border-color: #f2c9a8;
+    background: #fff4ea;
+  }
+  .crm-tile > strong {
+    font-size: 17px;
+  }
+  .crm-tile > small {
+    color: var(--muted-foreground);
+  }
+  .crm-tile.due > small {
+    color: #c2410c;
+    font-weight: 600;
+  }
+  .crm-note {
+    margin: 0;
+    color: var(--muted-foreground);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .crm-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .saas-app .dash .crm-steps .button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  .crm-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .crm-filter input {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .crm-filter input,
+  .crm-filter select,
+  .crm-form input,
+  .crm-form textarea {
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card);
+    font: inherit;
+  }
+  .crm-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+  }
+  .crm-form label {
+    display: grid;
+    gap: 5px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .crm-form input,
+  .crm-form textarea {
+    width: 100%;
+    font-size: 15px;
+    color: var(--foreground);
+  }
+  .crm-form .wide {
+    grid-column: 1 / -1;
+  }
+  .crm-form > .button {
+    justify-self: start;
+    align-self: end;
+  }
+  .crm-row {
+    display: grid;
+    gap: 10px;
+    padding: 18px 0;
+    border-top: 1px solid var(--border);
+  }
+  .crm-row > header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .crm-row > header strong {
+    font-size: 17px;
+  }
+  .crm-list > .button,
+  .crm-list > .crm-form {
+    margin-top: 18px;
+  }
+  .stage-demo,
+  .stage-klant {
+    background: var(--sage);
+    color: var(--primary);
+  }
+  .crm-details {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--background);
+  }
+  .crm-history {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .crm-history li {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .crm-history button {
+    padding: 5px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .crm-delete {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #c2410c;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .crm-found {
+    display: grid;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .crm-found li {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .crm-found label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .crm-found input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+  }
+  .crm-found .dash-contact {
+    padding-left: 28px;
+    font-size: 14px;
+  }
+  .crm-days {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+  }
+  .crm-days th,
+  .crm-days td {
+    padding: 9px 6px;
+    border-top: 1px solid var(--border);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .crm-days thead th {
+    border-top: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .crm-days th:first-child,
+  .crm-days td:first-child {
+    text-align: left;
   }
   .page-heading {
     display: flex;

@@ -5,6 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
 // Internally every page lives under /[lang], so every address is rewritten to /es.
 // Old links with /es, /en or /nl in front are sent to the address without it.
 // The dashboard is for signed-in users only: without a session cookie you go to the login page.
+// The admin looking along with a customer may pass without an account of their own.
 // This is only a quick check; every page and API route checks the session itself.
 const defaultLocale = "es";
 
@@ -20,7 +21,7 @@ export default function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if ((pathname === "/dashboard" || pathname.startsWith("/dashboard/")) && !getSessionCookie(request)) {
+  if ((pathname === "/dashboard" || pathname.startsWith("/dashboard/")) && !getSessionCookie(request) && !(request.cookies.has("klerk_admin") && request.cookies.has("klerk_meekijken"))) {
     const login = request.nextUrl.clone();
     login.pathname = "/acceder";
     login.search = "";

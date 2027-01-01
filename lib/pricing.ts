@@ -47,8 +47,6 @@ export const plans: Plan[] = [
   make("Crecimiento", 149, 500, "Más margen para tu negocio."),
 ];
 
-/** Extra conversations beyond the plan: the price of a block of 50. */
-export const extraBlock = { price: 15, conversations: 50 };
 export const trialDays = 14;
 
 export const euro = (n: number) => `${num(n)} €`;
@@ -62,6 +60,6 @@ export function pricingKnowledge(): string {
   return (
     `Precios de Klerk IA (IVA no incluido): ${lines.join(" ")} ` +
     `Cada plan lo incluye todo: ${included.join("; ")}. La única diferencia es el número de conversaciones. Pago anual = 2 meses gratis. ${trialDays} días de prueba gratis; después se cancela cuando quieras, mes a mes. ` +
-    `Conversaciones extra: ${euro(extraBlock.price)} por cada ${extraBlock.conversations} conversaciones.`
+    `Si se acaban las conversaciones de un mes, Klerk sigue respondiendo con normalidad. Quien necesita más cada mes pasa a un plan mayor.`
   );
 }

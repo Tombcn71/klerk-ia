@@ -19,6 +19,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ provider: s
   if (!url.searchParams.get("state")?.startsWith("cal_")) return NextResponse.redirect(`${url.origin}/api/auth/callback/${provider}${url.search}`);
   const who = await viewer();
   if (!who?.officeId) return NextResponse.redirect(`${url.origin}/acceder`);
+  if (who.watching) return NextResponse.redirect(`${url.origin}/dashboard/asistente`);
   const code = url.searchParams.get("code");
   const cookie = request.headers.get("cookie")?.match(/klerk_cal_state=([^;]+)/)?.[1];
   if (!code || !cookie || cookie !== url.searchParams.get("state")) return back("error");

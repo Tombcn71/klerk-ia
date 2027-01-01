@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getAssistantByKey, knowledgeFor } from "@/lib/assistants";
+import { siteUrl } from "@/lib/billing/stripe";
+import { countConversation } from "@/lib/billing/usage";
 import { getConnection, type CalendarConnection } from "@/lib/calendar/store";
 import { answer, type ChatTurn } from "@/lib/demo/claude";
 import { clientIp, rateLimit } from "@/lib/demo/rate-limit";
@@ -16,6 +18,7 @@ export async function POST(request: Request) {
     messages?: unknown;
     kind?: unknown;
     key?: unknown;
+    conversation?: unknown;
   } | null;
   let name = typeof body?.name === "string" ? body.name.slice(0, 80) : "";
   let assistant = typeof body?.assistant === "string" ? body.assistant.trim().slice(0, 40) : "";
@@ -48,6 +51,11 @@ export async function POST(request: Request) {
 
   try {
     const { text: raw, appointment } = await answer(name, knowledge, turns, body?.kind === "self" ? "self" : "demo", assistant, notifyTo, typeof body?.key === "string", calendar, ownerId);
+    if (ownerId) {
+      // Counted after the answer is sent: the visitor never waits for it, and a failed answer does not count.
+      const office = ownerId;
+      after(() => countConversation(office, body?.conversation, siteUrl(request)).catch((e) => console.error("conversation not counted", e)));
+    }
     // A closing line "OPCIONES: a | b | c" becomes tappable choices instead of text.
     const wantsForm = /(^|\n)\s*(?:FORMULARIO|FORMULIER)\s*(\n|$)/i.test(raw);
     const clean = raw.replace(/(^|\n)\s*(?:FORMULARIO|FORMULIER)\s*(?=\n|$)/gi, "").trim();

@@ -101,6 +101,14 @@ export async function getConnection(officeId: string): Promise<CalendarConnectio
   }
 }
 
+/** Whether a calendar is connected, without opening the stored key. */
+export async function hasCalendar(officeId: string): Promise<boolean> {
+  const sql = db();
+  if (!sql) return false;
+  await ensureTable();
+  return (await sql`select 1 as x from klerk_agendas where office_id = ${officeId} limit 1`).length > 0;
+}
+
 /** Connects this person's calendar; it takes the place of the office's current one and keeps the settings. */
 export async function saveConnection(officeId: string, userId: string, provider: Provider, account: string, refreshToken: string): Promise<void> {
   const sql = db();

@@ -1,6 +1,6 @@
 "use client";
 
-import { euro, extraBlock, plans, trialDays } from "@/lib/pricing";
+import { euro, plans, trialDays } from "@/lib/pricing";
 import { Link } from "./link";
 import { Plus } from "lucide-react";
 export function PricingFaq() {
@@ -50,7 +50,7 @@ export function PricingFaq() {
             ¿Qué pasa si llego a mi límite?
             <Plus size={16} />
           </summary>
-          <p>Recibes un aviso antes de llegar a tu límite. Si necesitas más, compras conversaciones extra ({euro(extraBlock.price)} por cada {extraBlock.conversations}) o pasas a un plan mayor.</p>
+          <p>Klerk sigue respondiendo con normalidad. Recibes un correo cuando te acercas a tu límite y cuando lo alcanzas. Si cada mes necesitas más, pasas a un plan mayor.</p>
         </details>
         <details>
           <summary>

@@ -7,6 +7,7 @@ import { Link } from "@/components/design/link";
 import { RequestCard, Stat, Status, type Step } from "@/components/design/dashboard-views";
 import { getAssistantForOffice } from "@/lib/assistants";
 import { getAccount } from "@/lib/billing/accounts";
+import { monthConversations, planLimit } from "@/lib/billing/usage";
 import { getConnection } from "@/lib/calendar/store";
 import { monthCounts, requestsFor } from "@/lib/requests";
 
@@ -20,11 +21,12 @@ const daysLeft = (d: Date | null) => (d ? Math.max(0, Math.ceil((d.getTime() - D
 
 async function Overview() {
   const { officeId, name: fullName } = await requireAccess();
-  const [account, assistant, calendar, counts, latest] = await Promise.all([
+  const [account, assistant, calendar, counts, conversations, latest] = await Promise.all([
     getAccount(officeId),
     getAssistantForOffice(officeId),
     getConnection(officeId),
     monthCounts(officeId),
+    monthConversations(officeId),
     requestsFor(officeId, 5),
   ]);
   const steps: Step[] = [
@@ -34,6 +36,7 @@ async function Overview() {
     { label: "Tu agenda no está conectada", hint: "Así las citas entran solas en tu agenda.", done: Boolean(calendar), to: "/dashboard/asistente", hash: "agenda" },
     { label: "Klerk todavía no está en tu web", hint: "Pega una línea de código en tu web. Este aviso desaparece solo en cuanto Klerk se cargue allí por primera vez.", done: Boolean(assistant?.installedAt), to: "/dashboard/asistente", hash: "website" },
   ];
+  const limit = planLimit(account?.plan);
   const ready = steps.every((s) => s.done);
   const name = fullName.trim().split(/\s+/)[0];
   return (
@@ -50,6 +53,7 @@ async function Overview() {
       <Status steps={steps} />
 
       <section className="dash-stats">
+        <Stat label="Conversaciones" value={conversations} note={limit ? `de ${limit} este mes` : "este mes"} />
         <Stat label="Solicitudes" value={counts.requests} note="este mes" />
         <Stat label="Citas" value={counts.appointments} note="este mes" />
       </section>

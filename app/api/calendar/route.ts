@@ -18,8 +18,10 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const officeId = (await viewer())?.officeId;
+  const who = await viewer();
+  const officeId = who?.officeId;
   if (!officeId) return NextResponse.json({ error: "auth" }, { status: 401 });
+  if (who.watching) return NextResponse.json({ error: "owner" }, { status: 403 }); // only the customer's own people manage the calendar
   const settings = cleanSettings(await request.json().catch(() => null));
   if (!settings) return NextResponse.json({ error: "invalid" }, { status: 400 });
   await saveSettings(officeId, settings);
@@ -27,8 +29,10 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE() {
-  const officeId = (await viewer())?.officeId;
+  const who = await viewer();
+  const officeId = who?.officeId;
   if (!officeId) return NextResponse.json({ error: "auth" }, { status: 401 });
+  if (who.watching) return NextResponse.json({ error: "owner" }, { status: 403 }); // only the customer's own people manage the calendar
   await deleteConnection(officeId);
   return NextResponse.json(await view(officeId));
 }

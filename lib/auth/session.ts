@@ -1,7 +1,9 @@
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/demo/db";
+import { getAssistantForOffice } from "@/lib/assistants";
+import { isAdmin, WATCH_COOKIE } from "./admin";
 import { auth } from "./server";
 
 export type Role = "owner" | "member";
@@ -12,7 +14,17 @@ export type Viewer = {
   /** Everything (assistant, requests, files, subscription) belongs to the office. Null while an invitation is waiting for an answer. */
   officeId: string | null;
   role: Role;
+  /** Name of the customer an admin is looking along with; the office is then that customer's. */
+  watching?: string;
 };
+
+/** What to call an office: its business when Klerk knows the website, otherwise the name of the office. Null when it does not exist. */
+export async function officeName(officeId: string): Promise<string | null> {
+  const sql = db();
+  if (!sql) return null;
+  const [row] = await sql<{ name: string }[]>`select name from klerk_offices where id = ${officeId}`;
+  return row ? (await getAssistantForOffice(officeId))?.data.site.name || row.name : null;
+}
 
 /** The office someone works in: the one joined last. */
 export async function officeOf(userId: string): Promise<{ officeId: string; role: Role } | null> {
@@ -49,6 +61,10 @@ async function createOffice(userId: string, name: string): Promise<{ officeId: s
 
 /** Who is signed in, checked against the database; null when nobody is. */
 export const viewer = cache(async (): Promise<Viewer | null> => {
+  const watched = (await cookies()).get(WATCH_COOKIE)?.value;
+  const watching = watched && (await isAdmin()) ? await officeName(watched) : null;
+  // As a colleague, not as the owner: the subscription and the colleagues stay with the customer.
+  if (watched && watching) return { userId: "admin", name: "Martina", email: "", officeId: watched, role: "member", watching };
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   const { id: userId, name, email } = session.user;
