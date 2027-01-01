@@ -12,7 +12,7 @@ async function onCustomerSite(): Promise<boolean> {
   if (h.get("sec-fetch-dest") !== "iframe") return false;
   try {
     const host = new URL(h.get("referer") ?? "").hostname;
-    return !/^(localhost|127\.0\.0\.1|(.+\.)?klerkia\.es)$/.test(host);
+    return !/^(localhost|127\.0\.0\.1|(.+\.)?klerkia\.com)$/.test(host);
   } catch {
     return true; // the website hides its address
   }

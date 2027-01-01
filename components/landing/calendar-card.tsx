@@ -19,7 +19,7 @@ function icsFile(a: Appointment): string {
     "VERSION:2.0",
     "PRODID:-//Klerk IA//ES",
     "BEGIN:VEVENT",
-    `UID:${stamp(a.start)}-${Math.random().toString(36).slice(2)}@klerkia.es`,
+    `UID:${stamp(a.start)}-${Math.random().toString(36).slice(2)}@klerkia.com`,
     `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(a.start)}`,
     `DTEND:${stamp(a.end)}`,

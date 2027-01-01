@@ -2,4 +2,4 @@
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "info@klerkai.nl";
 
 /** Public address of the site, used in the widget code customers paste. Set NEXT_PUBLIC_SITE_URL to change it. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.klerkia.es").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.klerkia.com").replace(/\/$/, "");
