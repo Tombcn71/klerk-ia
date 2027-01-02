@@ -18,6 +18,11 @@ export type LeadInput = {
   notifyTo?: string;
   /** The appointment is already in the owner's calendar. */
   inCalendar?: boolean;
+  /** Whose calendar it is in. The name is only filled in when the office has more than one calendar. */
+  assignedTo?: string;
+  assignedName?: string;
+  /** That colleague gets the mail too, next to the office. */
+  assignedEmail?: string;
   /** The office this request belongs to; with it the request always lands in their dashboard. */
   ownerId?: string;
   /** UTC start of the agreed appointment. */
@@ -38,7 +43,7 @@ export function leadText(l: LeadInput): string {
     l.place ? `Localidad: ${l.place}` : "",
     l.floor ? `Planta: ${l.floor}` : "",
     l.appointmentStart || l.preferredDay ? `${l.inCalendar ? "Cita" : "Día preferido"}: ${l.appointmentStart ? WHEN.format(l.appointmentStart) : l.preferredDay}` : "",
-    l.inCalendar ? "Esta cita ya está en tu agenda." : "",
+    l.inCalendar ? `Esta cita ya está en ${l.assignedName ? `la agenda de ${l.assignedName}` : "tu agenda"}.` : "",
     "",
     l.priceAccepted
       ? "El cliente ha visto el precio y está de acuerdo."
@@ -69,16 +74,16 @@ async function notify(l: LeadInput): Promise<boolean> {
   let ok = false;
 
   const to = l.notifyTo || process.env.LEAD_NOTIFY_EMAIL;
+  const subject = when && l.inCalendar ? `Nueva cita: ${l.name}, ${when}` : `Nueva solicitud: ${l.name}${l.place ? `, ${l.place}` : ""}${total}`;
   if (to) {
-    const res = await resend.emails.send({
-      from: FROM(),
-      to,
-      replyTo: customerEmail,
-      subject: when && l.inCalendar ? `Nueva cita: ${l.name}, ${when}` : `Nueva solicitud: ${l.name}${l.place ? `, ${l.place}` : ""}${total}`,
-      text: leadText(l),
-    });
+    const res = await resend.emails.send({ from: FROM(), to, replyTo: customerEmail, subject, text: leadText(l) });
     if (res.error) console.error("lead mail failed", res.error.message);
     ok = !res.error;
+  }
+  // The colleague whose calendar it is in, unless that is the address the office already uses.
+  if (l.inCalendar && l.assignedEmail && l.assignedEmail.toLowerCase() !== to?.trim().toLowerCase()) {
+    const res = await resend.emails.send({ from: FROM(), to: l.assignedEmail, replyTo: customerEmail, subject, text: leadText({ ...l, assignedName: undefined }) });
+    if (res.error) console.error("colleague mail failed", res.error.message);
   }
 
   // Only for a real customer of ours and an appointment that really is in the calendar: never from a demo.
@@ -121,12 +126,12 @@ export async function saveLead(l: LeadInput): Promise<{ saved: boolean; mailed: 
       await ensureLeadsTable();
       await sql`
         insert into klerk_leads
-          (company, name, phone, email, place, floor, preferred_day, description, items, total_cents, price_accepted, conversation, user_id, appointment_start, in_calendar)
+          (company, name, phone, email, place, floor, preferred_day, description, items, total_cents, price_accepted, conversation, user_id, appointment_start, in_calendar, assigned_to, assigned_name)
         values
           (${l.company}, ${l.name}, ${l.phone}, ${l.email ?? null}, ${l.place ?? null}, ${l.floor ?? null},
            ${l.preferredDay ?? null}, ${l.description ?? null},
            ${sql.json((l.quote?.lines ?? []) as never)}, ${l.quote?.totalCents ?? null}, ${l.priceAccepted},
-           ${sql.json(l.conversation as never)}, ${l.ownerId ?? null}, ${l.appointmentStart ?? null}, ${Boolean(l.inCalendar)})
+           ${sql.json(l.conversation as never)}, ${l.ownerId ?? null}, ${l.appointmentStart ?? null}, ${Boolean(l.inCalendar)}, ${l.assignedTo ?? ""}, ${l.assignedName ?? ""})
       `;
       saved = true;
     } catch (e) {

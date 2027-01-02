@@ -103,20 +103,24 @@ export const auth = betterAuth({
       disableOrganizationDeletion: true,
       requireEmailVerificationOnInvitation: true,
       invitationExpiresIn: 60 * 60 * 24 * 7,
-      invitationLimit: 20,
+      // As many colleagues as an office wants. Only open invitations have a limit, so nobody can use this to send bulk mail.
+      membershipLimit: 100_000,
+      invitationLimit: 100,
       schema: {
         organization: { modelName: "klerk_offices" },
         member: { modelName: "klerk_office_members" },
         invitation: { modelName: "klerk_office_invitations" },
       },
-      sendInvitationEmail: ({ email, inviter }) => {
-        const name = plainName(inviter.user.name) || "Un compañero";
+      // The invitation comes from the office, never from a person or their e-mail address.
+      sendInvitationEmail: async ({ email, organization: office }) => {
+        const name = plainName((await getAssistantForOffice(office.id))?.data.site.name ?? "") || plainName(office.name) || "Tu oficina";
         return sendAccountMail({
           to: email,
-          subject: "Invitación a Klerk IA",
-          lines: [`${name} (${inviter.user.email}) te invita a usar Klerk IA juntos. Tendrás tu propia cuenta y verás las mismas solicitudes.`],
+          fromName: `${name} via Klerk IA`,
+          subject: `${name} te invita a Klerk IA`,
+          lines: [`${name} te invita a usar Klerk IA juntos. Tendrás tu propia cuenta y verás las mismas solicitudes.`],
           button: { label: "Ver la invitación", url: `${baseURL}/invitacion` },
-          after: `Regístrate con este correo: ${email}. La invitación es válida durante 7 días.`,
+          after: "Regístrate con el correo en el que has recibido este mensaje. La invitación es válida durante 7 días.",
         });
       },
       organizationHooks: {

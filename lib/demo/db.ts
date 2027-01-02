@@ -108,6 +108,8 @@ export function ensureLeadsTable(): Promise<void> {
       user_id: "text",
       appointment_start: "timestamptz",
       in_calendar: "boolean not null default false",
+      assigned_to: "text not null default ''",
+      assigned_name: "text not null default ''",
     }, { klerk_leads_user_idx: "(user_id, created_at desc)" }))
     .then(() => undefined)
     .catch((e) => {

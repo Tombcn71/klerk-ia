@@ -26,6 +26,9 @@ export type CalendarConnection = {
   officeId: string;
   /** The person whose calendar this is. */
   userId: string;
+  name: string;
+  /** What they sign in with; their own appointments are mailed there. */
+  email: string;
   provider: Provider;
   /** The account that was connected, shown to the owner. */
   account: string;
@@ -55,7 +58,7 @@ function open(sealed: string): string {
 }
 
 let ready: Promise<void> | undefined;
-/** One row per person per office. For now an office uses one calendar; the table is ready for one per colleague. */
+/** One row per person per office: every colleague connects their own calendar. */
 function ensureTable(): Promise<void> {
   const sql = db();
   if (!sql) return Promise.resolve();
@@ -78,27 +81,34 @@ function ensureTable(): Promise<void> {
     }));
 }
 
-type Row = { office_id: string; user_id: string; provider: Provider; account: string; refresh_token: string; settings: Partial<CalendarSettings> };
+type Row = { office_id: string; user_id: string; name: string | null; email: string | null; provider: Provider; account: string; refresh_token: string; settings: Partial<CalendarSettings> };
 
-/** The calendar the office uses. */
-export async function getConnection(officeId: string): Promise<CalendarConnection | null> {
+/** Every calendar of the office, the one that was connected first on top. */
+export async function getConnections(officeId: string): Promise<CalendarConnection[]> {
   const sql = db();
-  if (!sql) return null;
+  if (!sql) return [];
   await ensureTable();
-  const [row] = await sql<Row[]>`select * from klerk_agendas where office_id = ${officeId} order by created_at, user_id limit 1`;
-  if (!row) return null;
-  try {
-    return {
-      officeId: row.office_id,
-      userId: row.user_id,
-      provider: row.provider,
-      account: row.account,
-      refreshToken: open(row.refresh_token),
-      settings: { ...DEFAULT_SETTINGS, ...row.settings },
-    };
-  } catch {
-    return null; // sealed with another key: treat as not connected
-  }
+  const rows = await sql<Row[]>`
+    select a.*, u.name, u.email from klerk_agendas a left join klerk_users u on u.id = a.user_id
+    where a.office_id = ${officeId} order by a.created_at, a.user_id`;
+  return rows.flatMap((row) => {
+    try {
+      return [
+        {
+          officeId: row.office_id,
+          userId: row.user_id,
+          name: row.name ?? "",
+          email: row.email ?? "",
+          provider: row.provider,
+          account: row.account,
+          refreshToken: open(row.refresh_token),
+          settings: { ...DEFAULT_SETTINGS, ...row.settings },
+        },
+      ];
+    } catch {
+      return []; // sealed with another key: treat as not connected
+    }
+  });
 }
 
 /** Whether a calendar is connected, without opening the stored key. */
@@ -109,45 +119,47 @@ export async function hasCalendar(officeId: string): Promise<boolean> {
   return (await sql`select 1 as x from klerk_agendas where office_id = ${officeId} limit 1`).length > 0;
 }
 
-/** Connects this person's calendar; it takes the place of the office's current one and keeps the settings. */
+/** What holds for the whole office. Days, hours and the video link belong to one person. */
+const shared = ({ minutes, mode, kinds, address }: CalendarSettings) => ({ minutes, mode, kinds, address });
+
+/** Connects this person's calendar, next to those of their colleagues. Connecting again keeps their settings. */
 export async function saveConnection(officeId: string, userId: string, provider: Provider, account: string, refreshToken: string): Promise<void> {
   const sql = db();
   if (!sql) throw new Error("no database");
   await ensureTable();
-  const settings = (await getConnection(officeId))?.settings ?? DEFAULT_SETTINGS;
-  await sql.begin(async (tx) => {
-    await tx`delete from klerk_agendas where office_id = ${officeId}`;
-    await tx`
-      insert into klerk_agendas (office_id, user_id, provider, account, refresh_token, settings)
-      values (${officeId}, ${userId}, ${provider}, ${account}, ${seal(refreshToken)}, ${tx.json(settings as never)})`;
-  });
+  const [first] = await getConnections(officeId);
+  const settings: CalendarSettings = { ...DEFAULT_SETTINGS, ...(first && shared(first.settings)) };
+  await sql`
+    insert into klerk_agendas (office_id, user_id, provider, account, refresh_token, settings)
+    values (${officeId}, ${userId}, ${provider}, ${account}, ${seal(refreshToken)}, ${sql.json(settings as never)})
+    on conflict (office_id, user_id) do update set provider = excluded.provider, account = excluded.account,
+      refresh_token = excluded.refresh_token, updated_at = now()`;
 }
 
-/** Stores a renewed token, unless the owner disconnected or connected another account in the meantime. */
+/** Stores a renewed token, unless this person disconnected or connected another account in the meantime. */
 export async function renewToken(c: CalendarConnection, refreshToken: string): Promise<void> {
   const sql = db();
   if (!sql) return;
-  const current = await getConnection(c.officeId);
-  if (current?.userId !== c.userId || current.provider !== c.provider || current.refreshToken !== c.refreshToken) return;
+  const current = (await getConnections(c.officeId)).find((x) => x.userId === c.userId);
+  if (current?.provider !== c.provider || current.refreshToken !== c.refreshToken) return;
   await sql`update klerk_agendas set refresh_token = ${seal(refreshToken)}
     where office_id = ${c.officeId} and user_id = ${c.userId} and provider = ${c.provider}`;
 }
 
-export async function saveSettings(officeId: string, settings: CalendarSettings): Promise<void> {
+/** Saves this person's own days and hours, and what they chose for the whole office. False when they have no calendar. */
+export async function saveSettings(officeId: string, userId: string, settings: CalendarSettings): Promise<boolean> {
   const sql = db();
-  if (!sql) return;
+  if (!sql) return false;
   await ensureTable();
-  await sql`update klerk_agendas set settings = ${sql.json(settings as never)}, updated_at = now() where office_id = ${officeId}`;
+  const own = await sql`update klerk_agendas set settings = ${sql.json(settings as never)}, updated_at = now()
+    where office_id = ${officeId} and user_id = ${userId} returning user_id`;
+  if (own.length === 0) return false;
+  await sql`update klerk_agendas set settings = settings || ${sql.json(shared(settings) as never)}::jsonb, updated_at = now()
+    where office_id = ${officeId} and user_id <> ${userId}`;
+  return true;
 }
 
-export async function deleteConnection(officeId: string): Promise<void> {
-  const sql = db();
-  if (!sql) return;
-  await ensureTable();
-  await sql`delete from klerk_agendas where office_id = ${officeId}`;
-}
-
-/** A colleague who leaves the office takes their calendar along. */
+/** Disconnects one person's calendar; also when a colleague leaves the office. */
 export async function deleteConnectionOf(officeId: string, userId: string): Promise<void> {
   const sql = db();
   if (!sql) return;

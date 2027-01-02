@@ -17,6 +17,8 @@ const KINDS: [Kind, string][] = [
 ];
 type View = {
   connection: { provider: "google" | "microsoft"; account: string; settings: Settings } | null;
+  /** Colleagues who have connected their own calendar. */
+  team: { name: string; provider: "google" | "microsoft" }[];
   available: { google: boolean; microsoft: boolean };
 };
 
@@ -82,7 +84,7 @@ export function CalendarSetup() {
       <div className="card-heading">
         <div>
           <h2>2. Conecta tu agenda</h2>
-          <p>Klerk ve cuándo estás libre y pone las citas directamente en tu agenda. Solo tus horas libres van a nuestro proveedor de IA, nunca lo que hay en tu agenda.</p>
+          <p>Klerk ve cuándo estás libre y pone las citas directamente en tu agenda. Solo tus horas libres van a nuestro proveedor de IA, nunca lo que hay en tu agenda. Cada compañero conecta aquí su propia agenda.</p>
         </div>
       </div>
 
@@ -145,6 +147,12 @@ export function CalendarSetup() {
         </ul>
       )}
 
+      {view && view.team.length > 0 && (
+        <p className="setup-note">
+          También conectadas: {view.team.map((t) => `${t.name} (${NAME[t.provider]})`).join(", ")}. Klerk pone la cita con quien esté libre.
+        </p>
+      )}
+
       {view?.connection && settings && (
         <div className="setup-options">
           <div>
@@ -185,6 +193,7 @@ export function CalendarSetup() {
               </select>
             </div>
           </div>
+          {view.team.length > 0 && <p className="setup-note">Tus días, horas y enlace de vídeo son tuyos. El resto vale para toda la oficina.</p>}
           <div>
             <strong>¿Cómo son las citas?</strong>
             <div className="segmented" role="group" aria-label="Tipo de cita">

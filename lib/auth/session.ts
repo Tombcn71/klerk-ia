@@ -35,14 +35,14 @@ export async function officeOf(userId: string): Promise<{ officeId: string; role
   return row ? { officeId: row.organizationId, role: row.role === "owner" ? "owner" : "member" } : null;
 }
 
-export type OpenInvitation = { id: string; inviter: string; inviterEmail: string };
+export type OpenInvitation = { id: string; officeId: string; office: string };
 
 export async function openInvitations(email: string): Promise<OpenInvitation[]> {
   const sql = db();
   if (!sql) return [];
   return sql<OpenInvitation[]>`
-    select i.id, u.name as inviter, u.email as "inviterEmail"
-    from klerk_office_invitations i join klerk_users u on u.id = i."inviterId"
+    select i.id, i."organizationId" as "officeId", o.name as office
+    from klerk_office_invitations i join klerk_offices o on o.id = i."organizationId"
     where lower(i.email) = ${email.toLowerCase()} and i.status = 'pending' and i."expiresAt" > now()
     order by i."createdAt" desc`;
 }

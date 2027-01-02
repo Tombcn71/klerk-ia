@@ -8,7 +8,7 @@ import { RequestCard, Stat, Status, type Step } from "@/components/design/dashbo
 import { getAssistantForOffice } from "@/lib/assistants";
 import { getAccount } from "@/lib/billing/accounts";
 import { monthConversations, planLimit } from "@/lib/billing/usage";
-import { getConnection } from "@/lib/calendar/store";
+import { getConnections } from "@/lib/calendar/store";
 import { monthCounts, requestsFor } from "@/lib/requests";
 
 export const metadata: Metadata = {
@@ -21,10 +21,10 @@ const daysLeft = (d: Date | null) => (d ? Math.max(0, Math.ceil((d.getTime() - D
 
 async function Overview() {
   const { officeId, name: fullName } = await requireAccess();
-  const [account, assistant, calendar, counts, conversations, latest] = await Promise.all([
+  const [account, assistant, calendars, counts, conversations, latest] = await Promise.all([
     getAccount(officeId),
     getAssistantForOffice(officeId),
-    getConnection(officeId),
+    getConnections(officeId),
     monthCounts(officeId),
     monthConversations(officeId),
     requestsFor(officeId, 5),
@@ -33,7 +33,7 @@ async function Overview() {
     { label: "Klerk todavía no conoce tu web", hint: "Escribe tu web y Klerk la leerá.", done: Boolean(assistant), to: "/dashboard/entrenar" },
     { label: "Todavía faltan tus precios", hint: "Para que Klerk pueda dar un precio.", done: Boolean(assistant?.prices.trim()), to: "/dashboard/entrenar" },
     { label: "Falta tu correo para las solicitudes", hint: "Sin él no sabrás cuándo entra algo.", done: Boolean(assistant?.notifyEmail), to: "/dashboard/asistente" },
-    { label: "Tu agenda no está conectada", hint: "Así las citas entran solas en tu agenda.", done: Boolean(calendar), to: "/dashboard/asistente", hash: "agenda" },
+    { label: "Tu agenda no está conectada", hint: "Así las citas entran solas en tu agenda.", done: calendars.length > 0, to: "/dashboard/asistente", hash: "agenda" },
     { label: "Klerk todavía no está en tu web", hint: "Pega una línea de código en tu web. Este aviso desaparece solo en cuanto Klerk se cargue allí por primera vez.", done: Boolean(assistant?.installedAt), to: "/dashboard/asistente", hash: "website" },
   ];
   const limit = planLimit(account?.plan);

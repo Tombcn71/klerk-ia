@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { getAssistantByKey, knowledgeFor } from "@/lib/assistants";
 import { siteUrl } from "@/lib/billing/stripe";
 import { countConversation } from "@/lib/billing/usage";
-import { getConnection, type CalendarConnection } from "@/lib/calendar/store";
+import { getConnections, type CalendarConnection } from "@/lib/calendar/store";
 import { answer, type ChatTurn } from "@/lib/demo/claude";
 import { clientIp, rateLimit } from "@/lib/demo/rate-limit";
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   let knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 30000) : "";
   // On a customer's website the server decides what Klerk knows and where requests go; the browser decides nothing.
   let notifyTo: string | undefined;
-  let calendar: CalendarConnection | null = null;
+  let calendars: CalendarConnection[] = [];
   let ownerId: string | undefined;
   if (typeof body?.key === "string") {
     const owned = await getAssistantByKey(body.key);
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     assistant = owned.assistantName;
     knowledge = (await knowledgeFor(owned)).slice(0, 60000);
     notifyTo = owned.notifyEmail || undefined;
-    calendar = await getConnection(owned.officeId);
+    calendars = await getConnections(owned.officeId);
     ownerId = owned.officeId;
   }
   const raw = Array.isArray(body?.messages) ? body.messages.slice(-30) : [];
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { text: raw, appointment } = await answer(name, knowledge, turns, body?.kind === "self" ? "self" : "demo", assistant, notifyTo, typeof body?.key === "string", calendar, ownerId);
+    const { text: raw, appointment } = await answer(name, knowledge, turns, body?.kind === "self" ? "self" : "demo", assistant, notifyTo, typeof body?.key === "string", calendars, ownerId);
     if (ownerId) {
       // Counted after the answer is sent: the visitor never waits for it, and a failed answer does not count.
       const office = ownerId;

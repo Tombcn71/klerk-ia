@@ -288,7 +288,7 @@ export function NewPassword({ token }: { token?: string }) {
   );
 }
 
-export function InvitationScreen({ email, invitations, hasOffice }: { email: string; invitations: { id: string; inviter: string; inviterEmail: string }[]; hasOffice: boolean }) {
+export function InvitationScreen({ email, company, invitations, hasOffice }: { email: string; /** The office that invites. */ company: string; invitations: { id: string }[]; hasOffice: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const first = invitations[0];
@@ -319,7 +319,7 @@ export function InvitationScreen({ email, invitations, hasOffice }: { email: str
     );
   }
   return (
-    <AccountFrame title={<>Juntos con <em>Klerk.</em></>} lead={<><strong>{first.inviter}</strong> ({first.inviterEmail}) te invita. Veréis las mismas solicitudes y los mismos ajustes.</>}>
+    <AccountFrame title={<>Juntos con <em>Klerk.</em></>} lead={<><strong>{company}</strong> te invita. Veréis las mismas solicitudes y los mismos ajustes.</>}>
       <div className="login-card">
         {error && <p className="login-error" role="alert">{error}</p>}
         <button type="button" className="button button-dark" disabled={busy} onClick={() => answer(true)}>
